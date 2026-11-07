@@ -755,13 +755,16 @@ async function dragBetweenRows(window: Page, from: Locator, to: Locator) {
 }
 
 /** A point on a line, found on the line itself: the middle of its path, in screen coordinates. */
-const pointOnEdge = (window: Page, edge: string) =>
-  window.evaluate<{ x: number; y: number }>(`(() => {
+const pointOnEdge = async (window: Page, edge: string) => {
+  // the lines are drawn after the tables are, a moment after the canvas is ready
+  await expect(window.locator(edge).first()).toBeAttached();
+  return window.evaluate<{ x: number; y: number }>(`(() => {
     const path = document.querySelector(${JSON.stringify(edge)}).querySelector('path.react-flow__edge-path');
     const point = path.getPointAtLength(path.getTotalLength() / 2);
     const m = path.getScreenCTM();
     return { x: point.x * m.a + m.e, y: point.y * m.d + m.f };
   })()`);
+};
 
 test('dragging from one row to another makes a foreign key, to its own table too; what cannot be one is refused', async () => {
   const { app, window } = await openEditor('billing.line_items');

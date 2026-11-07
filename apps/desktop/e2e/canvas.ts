@@ -47,6 +47,22 @@ export async function showTable(window: Page, table: string) {
   if ((await zoomOf(window)) < 0.7)
     await window.getByRole('region', { name: table }).click();
   await expect.poll(() => zoomOf(window)).toBeGreaterThanOrEqual(0.7);
+  // the zoom to the table animates, and passes 70% before it ends; a test that measures the table
+  // while it still moves points at where the table was
+  let last: string | null = null;
+  await expect
+    .poll(
+      async () => {
+        const now = await window
+          .locator('.react-flow__viewport')
+          .getAttribute('style');
+        const still = now === last;
+        last = now;
+        return still;
+      },
+      { intervals: [100] },
+    )
+    .toBe(true);
   await expect(
     window.getByRole('region', { name: table }).getByRole('listitem').first(),
   ).toBeVisible();
