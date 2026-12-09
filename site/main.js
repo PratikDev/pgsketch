@@ -14,27 +14,28 @@ const osFor = {
 for (const btn of document.querySelectorAll('[data-download]')) {
   const target = osFor[btn.dataset.download];
   btn.dataset.os = target;
-  // data-short buttons keep their own label ("Download")
-  if (!btn.hasAttribute('data-short')) {
-    const small = document.createElement('small');
-    small.textContent = files[target].ext;
-    btn.replaceChildren(`Download for ${files[target].name} `, small);
-  }
+  const small = document.createElement('small');
+  small.textContent = files[target].ext;
+  btn.replaceChildren(`Download for ${files[target].name} `, small);
 }
 
-// The install one-liner is for Linux; Windows visitors get the .exe button only.
-const oneliner = document.querySelector('.oneliner');
-if (os === 'windows') oneliner?.remove();
-oneliner?.querySelector('[data-copy]')?.addEventListener('click', (e) => {
-  const icon = e.currentTarget.querySelector('img');
-  navigator.clipboard
-    .writeText(oneliner.querySelector('[data-command]').textContent)
-    .then(() => {
-      icon.src = 'assets/check.svg';
-      setTimeout(() => (icon.src = 'assets/copy.svg'), 1500);
-    })
-    .catch(() => {});
-});
+// Copy buttons of the install commands on the download page.
+for (const btn of document.querySelectorAll('[data-copy]')) {
+  btn.addEventListener('click', () => {
+    const icon = btn.querySelector('img');
+    const command = btn.closest('.oneliner').querySelector('[data-command]');
+    navigator.clipboard
+      .writeText(command.textContent)
+      .then(() => {
+        icon.src = icon.src.replace('copy.svg', 'check.svg');
+        setTimeout(
+          () => (icon.src = icon.src.replace('check.svg', 'copy.svg')),
+          1500,
+        );
+      })
+      .catch(() => {});
+  });
+}
 
 // Point the buttons at the latest release's files; on failure they keep the releases-page fallback.
 fetch('https://api.github.com/repos/pratikdev/pgsketch/releases/latest')

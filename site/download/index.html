@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Download PGSketch</title>
+    <meta
+      name="description"
+      content="Download PGSketch for Windows or Linux, or install it with one command from a terminal."
+    />
+    <link rel="canonical" href="https://pgsketch.pages.dev/download/" />
+    <link rel="icon" href="../assets/icon.png" />
+    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist-mono@5/index.css"
+    />
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap bar">
+        <a class="brand" href="../"><b>PG</b><span>Sketch</span></a>
+        <nav class="nav">
+          <a class="link" href="./" aria-current="page">Download</a>
+          <a
+            class="link gh"
+            href="https://github.com/pratikdev/pgsketch"
+            aria-label="GitHub"
+            ><img src="../assets/github.svg" alt="" width="22" height="22"
+          /></a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap downloads">
+      <section class="hero">
+        <h1>Download PGSketch</h1>
+        <a
+          class="link small"
+          href="https://github.com/pratikdev/pgsketch/releases/latest"
+          ><span data-version>v0.1.1</span> · Release notes</a
+        >
+      </section>
+
+      <!-- data-os: main.js points each card at that file of the latest release -->
+      <section class="platform">
+        <h2>Windows</h2>
+        <div class="cards">
+          <a
+            class="card"
+            data-os="windows"
+            href="https://github.com/pratikdev/pgsketch/releases/latest"
+          >
+            <img src="../assets/icon.png" alt="" width="32" height="32" />
+            <span><b>Windows 10, 11</b><small>x64 · .exe</small></span>
+          </a>
+        </div>
+        <p class="note">
+          The installer is not code-signed yet, so SmartScreen may warn about
+          it: click <b>More info</b>, then <b>Run anyway</b>.
+        </p>
+      </section>
+
+      <section class="platform">
+        <h2>Linux</h2>
+        <div class="cards">
+          <a
+            class="card"
+            data-os="linux"
+            href="https://github.com/pratikdev/pgsketch/releases/latest"
+          >
+            <img src="../assets/icon.png" alt="" width="32" height="32" />
+            <span><b>Debian, Ubuntu</b><small>x86_64 · .deb</small></span>
+          </a>
+        </div>
+      </section>
+
+      <section class="platform">
+        <h2>Terminal</h2>
+        <p class="note">
+          Downloads the latest release, checks its SHA-256 and installs it. Run
+          it again to upgrade.
+        </p>
+        <div class="commands">
+          <span class="label">Linux (Debian, Ubuntu)</span>
+          <div class="oneliner">
+            <code
+              ><i>$</i>
+              <span data-command
+                >curl -fsSL https://pgsketch.pages.dev/install.sh | sh</span
+              ></code
+            >
+            <button type="button" data-copy aria-label="Copy the Linux command">
+              <img src="../assets/copy.svg" alt="" width="14" height="14" />
+            </button>
+          </div>
+          <span class="label">Windows (PowerShell)</span>
+          <div class="oneliner">
+            <code
+              ><i>&gt;</i>
+              <span data-command
+                >irm https://pgsketch.pages.dev/install.ps1 | iex</span
+              ></code
+            >
+            <button
+              type="button"
+              data-copy
+              aria-label="Copy the Windows command"
+            >
+              <img src="../assets/copy.svg" alt="" width="14" height="14" />
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <p class="note center">
+        Every build, each with its SHA-256, is on the
+        <a
+          class="underline"
+          href="https://github.com/pratikdev/pgsketch/releases"
+          >GitHub releases page</a
+        >.
+      </p>
+    </main>
+
+    <footer>
+      <div class="foot">
+        <div class="wrap foot-inner">
+          <span>MIT licence · <span data-version>v0.1.1</span></span>
+          <nav class="nav">
+            <a
+              class="link"
+              href="https://github.com/pratikdev/pgsketch/releases"
+              >Releases</a
+            >
+            <a class="link" href="https://github.com/pratikdev/pgsketch/issues"
+              >Issues</a
+            >
+            <a
+              class="link gh"
+              href="https://github.com/pratikdev/pgsketch"
+              aria-label="GitHub"
+              ><img src="../assets/github.svg" alt="" width="22" height="22"
+            /></a>
+          </nav>
+        </div>
+      </div>
+    </footer>
+
+    <script src="../main.js"></script>
+  </body>
+</html>
