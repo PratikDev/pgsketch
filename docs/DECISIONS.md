@@ -1297,3 +1297,15 @@ Found on the first Windows installer: the Start menu and the taskbar showed the 
 - **The window's `icon` option stays Linux-only.** On Windows the window and the taskbar use the icon of the executable.
 
 **Rationale:** the CI smoke test proved the installer installs and starts, which is all it could see; the wrong icon was silent in the build and visible only to a person.
+
+## The docs say Linux and Windows: README updated, the 0.1.0 build plan kept as written
+
+**Date & time:** 2026-12-09 14:40
+
+0.1.1 shipped a Windows installer on Nov 6, 2026 and the Windows CI jobs are green, but the README, the build plan and the Windows plan's status table still described a Linux-only app.
+
+- **README:** the opening line says Linux and Windows. Install has a Linux part and a Windows part (the installer, the SmartScreen warning, per-user install, uninstalling, where the files are). Connect says the Unix socket is Linux only and names Windows' own password encryption. The command table lists `package:win`.
+- **Windows Support Plan:** every phase is `done`. W-C and W-F rest on the green Windows CI jobs and the 0.1.1 release; W-E on the manual pass on real Windows, which was carried out and found the app working.
+- **Build plan (0.1.0):** not rewritten. A dated note at the top says Windows came in 0.1.1 and points to the Windows plan. Its Decisions row "Platform" and the Non-goals line stay as they were.
+
+**Rationale:** the build plan is the record of what 0.1.0 set out to do, so changing its decisions after the fact would misstate that history; a note keeps it accurate and stops it from misleading. The README is what users read, so it has to match what ships.

@@ -2,7 +2,7 @@
 
 [![PGSketch Logo](apps/desktop/build/icons/256x256.png)](apps/desktop/build/icons/256x256.png)
 
-pgsketch is a Linux desktop app for changing a Postgres schema on a diagram. You connect to a database, edit its tables on a canvas, and pgsketch writes the migration SQL for what you changed. **It never applies anything to your database.** You read the SQL, check it with a dry run if you like, and run it yourself.
+pgsketch is a desktop app for Linux and Windows for changing a Postgres schema on a diagram. You connect to a database, edit its tables on a canvas, and pgsketch writes the migration SQL for what you changed. **It never applies anything to your database.** You read the SQL, check it with a dry run if you like, and run it yourself.
 
 ![Two failed hand-typed ALTER TABLE statements at 17:58, then the same rename drawn on the canvas, the SQL written, and a dry run that keeps nothing](docs/media/hero.gif)
 
@@ -20,9 +20,9 @@ pgsketch takes the diagram as the place to say what you want and does the bookke
 
 ![The Connect screen](docs/screenshots/connect.png)
 
-Connect with host, port, user and password, with a connection string, or through the local Unix socket (which uses your OS user). The SSL mode follows libpq's meanings: `disable`, `prefer`, `require` and `verify-full`. It starts at `disable` for local hosts and `require` for remote ones, and a pasted connection string's `sslmode` only fills the selector, which is the one place the mode is decided.
+Connect with host, port, user and password, with a connection string, or, on Linux, through the local Unix socket (which uses your OS user). Postgres for Windows has no Unix socket, so the Windows app does not offer that option. The SSL mode follows libpq's meanings: `disable`, `prefer`, `require` and `verify-full`. It starts at `disable` for local hosts and `require` for remote ones, and a pasted connection string's `sslmode` only fills the selector, which is the one place the mode is decided.
 
-Tick **Remember this connection** to save it. The password is encrypted with your system keyring and kept by the main process alone: the interface asks to open a saved connection by its ID and never holds the password. Without a keyring the connection is saved without its password, and pgsketch says so.
+Tick **Remember this connection** to save it. The password is encrypted with your system keyring (on Windows, the system's own per-user encryption) and kept by the main process alone: the interface asks to open a saved connection by its ID and never holds the password. Without a keyring the connection is saved without its password, and pgsketch says so.
 
 ### See the schema
 
@@ -133,13 +133,17 @@ Postgres 14 to 18 are supported and tested.
 
 ## Install
 
-pgsketch is packaged as a `.deb` for Debian-based systems, tested on Ubuntu 24.04 and Debian 12. It needs a desktop session; there is no command-line interface.
+pgsketch is packaged as a `.deb` for Debian-based systems and as an installer for Windows (x64). It needs a desktop session; there is no command-line interface. Both are on the [releases page](https://github.com/PratikDev/pgsketch/releases), each with its SHA-256.
+
+### Linux
+
+The `.deb` is tested on Ubuntu 24.04 and Debian 12.
 
 1. Download `pgsketch_<version>_amd64.deb` from the [releases page](https://github.com/PratikDev/pgsketch/releases).
 2. Install it from the folder you downloaded it to. Installing from your home folder works, and apt only notes that it downloaded the file as root.
 
 ```bash
-sudo apt install ./pgsketch_0.1.0_amd64.deb
+sudo apt install ./pgsketch_0.1.1_amd64.deb
 ```
 
 3. Open **pgsketch** from the applications menu, or run `pgsketch` in a terminal. If the menu shows a gear instead of the icon, your desktop is using an old icon cache: restart it (on Cinnamon, `Ctrl+Alt+Esc`) or log out and back in.
@@ -151,6 +155,24 @@ To remove it, run `sudo apt remove pgsketch`. Your saved connections and drafts 
 | Program                            | `/opt/pgsketch/`                      |
 | Saved connections, drafts, layouts | `~/.local/share/pgsketch/pgsketch.db` |
 | Log                                | `~/.local/state/pgsketch/main.log`    |
+
+### Windows
+
+The installer is for Windows 10 and 11, x64. It installs for your user only, so it needs no administrator rights.
+
+1. Download `pgsketch_<version>_x64_setup.exe` from the [releases page](https://github.com/PratikDev/pgsketch/releases).
+2. Run it. The installer is not code-signed yet, so SmartScreen warns about it: click **More info**, then **Run anyway**. You can pick the install folder.
+3. Open **pgsketch** from the Start menu.
+
+To remove it, uninstall **pgsketch** from **Settings > Apps**. Like `apt remove`, this keeps your saved connections and drafts in `%LOCALAPPDATA%\pgsketch\`; delete that folder to remove them too.
+
+| What                               | Where (default)                         |
+| ---------------------------------- | --------------------------------------- |
+| Program                            | `%LOCALAPPDATA%\Programs\pgsketch\`     |
+| Saved connections, drafts, layouts | `%LOCALAPPDATA%\pgsketch\pgsketch.db`   |
+| Log                                | `%LOCALAPPDATA%\pgsketch\logs\main.log` |
+
+The `.deb` and the installer are built from the same code. Both ship the [MIT license](LICENSE) and the font's licence beside the program.
 
 ## How it works
 
@@ -196,15 +218,16 @@ pnpm dev
 
 To have a database to open, `pnpm db:setup` starts a throwaway Postgres 16 in Docker and loads the schema the screenshots use ([`basic.sql`](packages/core/test/fixtures/basic.sql)) into a database called `pgsketch`. Connect with host `localhost`, port `5432`, user `postgres`, password `test`. Set `PG_VERSION` or `PG_PORT` to change the server. `pnpm db:up`, `pnpm db:load` (which recreates the database, so it can be run again) and `pnpm db:down` (which removes the server and its data) are the steps on their own.
 
-| Command                                    | What it does                                                                           |
-| ------------------------------------------ | -------------------------------------------------------------------------------------- |
-| `pnpm lint`                                | ESLint and a Prettier check                                                            |
-| `pnpm typecheck`                           | Type checks every package                                                              |
-| `pnpm test`                                | Unit and component tests (no Docker)                                                   |
-| `pnpm --filter @pgsketch/core test:db`     | Postgres tests in Docker; set `PG_VERSION` to 14-18                                    |
-| `pnpm --filter @pgsketch/desktop test:e2e` | Builds the app and runs the Playwright tests; needs a display (`xvfb-run` on a server) |
-| `pnpm --filter @pgsketch/desktop package`  | Builds `apps/desktop/dist/pgsketch_<version>_amd64.deb`                                |
-| `bash apps/desktop/scripts/check-deb.sh`   | Installs that `.deb` on clean Ubuntu and Debian images in Docker and starts it         |
+| Command                                       | What it does                                                                           |
+| --------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `pnpm lint`                                   | ESLint and a Prettier check                                                            |
+| `pnpm typecheck`                              | Type checks every package                                                              |
+| `pnpm test`                                   | Unit and component tests (no Docker)                                                   |
+| `pnpm --filter @pgsketch/core test:db`        | Postgres tests in Docker; set `PG_VERSION` to 14-18                                    |
+| `pnpm --filter @pgsketch/desktop test:e2e`    | Builds the app and runs the Playwright tests; needs a display (`xvfb-run` on a server) |
+| `pnpm --filter @pgsketch/desktop package`     | Builds `apps/desktop/dist/pgsketch_<version>_amd64.deb`                                |
+| `pnpm --filter @pgsketch/desktop package:win` | Builds `apps/desktop/dist/pgsketch_<version>_x64_setup.exe`; run it on Windows         |
+| `bash apps/desktop/scripts/check-deb.sh`      | Installs that `.deb` on clean Ubuntu and Debian images in Docker and starts it         |
 
 ### How it is tested
 
@@ -218,7 +241,7 @@ The screenshots come from `PGSKETCH_SCREENSHOTS=1 pnpm --filter @pgsketch/deskto
 
 ## What is next
 
-0.2 brings enums, renaming and dropping schemas and moving tables between them, identity on existing columns, undo and redo, table search, impact numbers in the warnings (rows affected, nulls, duplicates, table size), and rebasing unsaved edits onto unrelated outside changes. 0.3: views and sequences as editable objects, partial and expression indexes, SSH tunnels. 0.4: several databases per window and export of the schema as an image or documentation. Later: a CLI built from `packages/core` to catch drift in CI, down migrations, and more platforms and package formats.
+0.2 brings enums, renaming and dropping schemas and moving tables between them, identity on existing columns, undo and redo, table search, impact numbers in the warnings (rows affected, nulls, duplicates, table size), and rebasing unsaved edits onto unrelated outside changes. 0.3: views and sequences as editable objects, partial and expression indexes, SSH tunnels. 0.4: several databases per window and export of the schema as an image or documentation. Later: a CLI built from `packages/core` to catch drift in CI, down migrations, and more platforms (macOS, Windows on ARM) and package formats.
 
 ## License
 

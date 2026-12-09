@@ -2,6 +2,8 @@
 
 Oct 22, 2026 · @Pratik Dev
 
+> **Note (Dec 9, 2026):** this is the plan for 0.1.0, kept as it was written, and it says Linux only. Windows support was added after it, in 0.1.1 (Nov 6, 2026), which ships a Windows x64 installer beside the `.deb`. See [`pgsketch — Windows Support Plan.md`](<pgsketch — Windows Support Plan.md>) and the README's Install section for the current platforms.
+
 ## Overview
 
 pgsketch is a Linux desktop app that connects to a Postgres database, shows its schema as an editable diagram, and generates the migration SQL for whatever you change on the canvas. The user runs that SQL themselves; pgsketch never applies changes to a database.

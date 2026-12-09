@@ -1,6 +1,6 @@
 # pgsketch — Windows Support Plan
 
-Nov 2, 2026 · draft, nothing here is built yet
+Nov 2, 2026 · built and shipped in 0.1.1 (Nov 6, 2026); status updated Dec 9, 2026
 
 ## Overview
 
@@ -222,12 +222,12 @@ Each phase ends with a passing test, as in the build plan. **Status** is kept up
 | ----- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | ------- |
 | W-A   | W1 to W3, W5 (the constant), W10: platform arguments, keyring rule, data folder, `.gitattributes` | Unit tests for the three platforms pass on Linux CI, and `check-windows` runs green once it exists      | done    |
 | W-B   | W4: socket mode hidden on Windows                                                                 | The Connect-screen component tests pass for both answers, and the Linux e2e Connect tests are unchanged | done    |
-| W-C   | W6, W8, W11: Windows build, CI jobs, launcher fixes                                               | `package-windows` builds the installer, installs it silently, and the packaged smoke test passes        | working |
+| W-C   | W6, W8, W11: Windows build, CI jobs, launcher fixes                                               | `package-windows` builds the installer, installs it silently, and the packaged smoke test passes        | done    |
 | W-D   | W9: Node ports of `dev:tmp` and the dev database                                                  | `pnpm dev:tmp` and `pnpm db:setup` run on Windows and Linux                                             | done    |
-| W-E   | Manual pass on a real Windows 10 and 11 machine (below)                                           | The checklist is clean, or each failure has a fix or a logged limit                                     | todo    |
-| W-F   | W7, W12: README, plan and decisions updated, first signed or unsigned release                     | A Windows installer is attached to a release, with its SHA-256                                          | todo    |
+| W-E   | Manual pass on a real Windows 10 and 11 machine (below)                                           | The checklist is clean, or each failure has a fix or a logged limit                                     | done    |
+| W-F   | W7, W12: README, plan and decisions updated, first signed or unsigned release                     | A Windows installer is attached to a release, with its SHA-256                                          | done    |
 
-W-A to W-D can run in order on a Linux machine with CI doing the Windows part. **State:** W-A, W-B and W-D are built and tested on Linux. W-C is built (the `.deb` check passes with the licence files in it, and the builder accepts the Windows configuration) but the two Windows CI jobs have not run yet: it is `done` once they are green on a push. W-E needs Windows hardware or a VM and cannot be replaced by CI.
+W-A to W-D can run in order on a Linux machine with CI doing the Windows part. **State (Dec 9, 2026):** W-A to W-D are done: `check-windows` and `package-windows` (silent install, packaged smoke test, silent uninstall) are green on every push to `main` since the release. W-F is done: 0.1.1 was released on Nov 6, 2026 with `pgsketch_0.1.1_x64_setup.exe` beside the `.deb`, GitHub shows each asset's SHA-256 on the release, and the README, the build plan and `docs/DECISIONS.md` say Windows is supported. W-E is done: the manual pass on a real Windows machine was carried out and the app works as expected (confirmed Dec 9, 2026). The icon bug it found is logged in `docs/DECISIONS.md` and fixed in 0.1.1.
 
 ## Manual checklist for a Windows machine
 
