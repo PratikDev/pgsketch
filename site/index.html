@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PGSketch: Sketch your Postgres schema</title>
+    <meta
+      name="description"
+      content="A desktop app for Linux and Windows: change a Postgres schema on a diagram and get the migration SQL."
+    />
+    <link rel="icon" href="assets/icon.png" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist-mono@5/index.css"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap bar">
+        <a class="brand" href="#"><b>PG</b><span>Sketch</span></a>
+        <nav class="nav">
+          <!-- data-download: main.js points it at the visitor's OS (primary) or the other one (secondary) -->
+          <a
+            class="link"
+            data-download="primary"
+            data-short
+            href="https://github.com/pratikdev/pgsketch/releases/latest"
+            >Download</a
+          >
+          <a
+            class="link gh"
+            href="https://github.com/pratikdev/pgsketch"
+            aria-label="GitHub"
+            ><img src="assets/github.svg" alt="" width="22" height="22"
+          /></a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="hero">
+        <span class="badge"
+          ><i class="dot"></i><span data-version>v0.1.1</span> · Linux &amp;
+          Windows</span
+        >
+        <h1>Sketch your Postgres schema</h1>
+        <p class="lede">
+          Edit your tables on a canvas and get the migration SQL. PGSketch never
+          touches your database: you read the SQL, dry-run it, and run it
+          yourself.
+        </p>
+        <div class="actions">
+          <a
+            class="btn primary"
+            data-download="primary"
+            href="https://github.com/pratikdev/pgsketch/releases/latest"
+            >Download for Linux <small>.deb</small></a
+          >
+        </div>
+        <a
+          class="link small"
+          href="https://github.com/pratikdev/pgsketch/releases"
+          >All releases</a
+        >
+      </section>
+
+      <figure class="window">
+        <!-- decorative Windows-style title bar controls -->
+        <div class="chrome" aria-hidden="true">
+          <span
+            ><img src="assets/win-minimize.svg" alt="" width="12" height="12"
+          /></span>
+          <span
+            ><img src="assets/win-maximize.svg" alt="" width="12" height="12"
+          /></span>
+          <span
+            ><img src="assets/win-close.svg" alt="" width="12" height="12"
+          /></span>
+        </div>
+        <img
+          class="shot"
+          src="assets/canvas.png"
+          alt="The PGSketch canvas, showing a store's tables across three schemas and their foreign keys"
+          width="1919"
+          height="1041"
+        />
+      </figure>
+
+      <!-- full-width two-cell "table" -->
+      <section class="split">
+        <div>
+          <h2>Edit in place</h2>
+          <ul class="ticks">
+            <li>
+              <img src="assets/check.svg" alt="" width="16" height="16" />
+              <span
+                >Rename tables and columns, change types, and toggle NOT NULL,
+                unique or primary key right on the canvas.</span
+              >
+            </li>
+            <li>
+              <img src="assets/check.svg" alt="" width="16" height="16" />
+              <span
+                >Every change is color coded, so you see exactly what's new or
+                modified.</span
+              >
+            </li>
+          </ul>
+        </div>
+        <div>
+          <h2>Remove, and take it back</h2>
+          <ul class="ticks">
+            <li>
+              <img src="assets/check.svg" alt="" width="16" height="16" />
+              <span
+                >Removed items stay on the canvas in red until you reload, so
+                restoring them is one click.</span
+              >
+            </li>
+            <li>
+              <img src="assets/check.svg" alt="" width="16" height="16" />
+              <span
+                >Anything that could lose data gets a clear warning in the SQL
+                before you run it.</span
+              >
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="feature">
+        <img
+          src="assets/foreign-key.gif"
+          alt="Dragging from payments.user_id to users.id to make a foreign key"
+          width="1440"
+          height="800"
+          loading="lazy"
+        />
+        <div>
+          <h2>Draw a relationship</h2>
+          <p>
+            Drag from one column to another to add a foreign key. Mismatched
+            types are refused, with the reason.
+          </p>
+        </div>
+      </section>
+
+      <section class="fork">
+        <div class="fork-copy">
+          <h2>Missing something? Build it.</h2>
+          <ul class="ticks">
+            <li>
+              <img src="assets/check.svg" alt="" width="16" height="16" />
+              <span
+                ><b>Add what you need.</b> A type, an option or a whole editor
+                PGSketch doesn't have yet.</span
+              >
+            </li>
+            <li>
+              <img src="assets/check.svg" alt="" width="16" height="16" />
+              <span
+                ><b>Read every line.</b> Plain TypeScript, with the SQL it
+                writes tested against Postgres 14 to 18.</span
+              >
+            </li>
+            <li>
+              <img src="assets/check.svg" alt="" width="16" height="16" />
+              <span
+                ><b>Ship your own build.</b> Package it for Linux or Windows
+                under your own name.</span
+              >
+            </li>
+          </ul>
+          <p class="meta">MIT licensed · TypeScript &amp; Electron</p>
+          <div class="fork-actions">
+            <a
+              class="btn primary"
+              href="https://github.com/pratikdev/pgsketch/fork"
+              ><img src="assets/git-fork.svg" alt="" width="16" height="16" />
+              Fork on GitHub</a
+            >
+            <a class="link" href="https://github.com/pratikdev/pgsketch"
+              >Browse the source
+              <img
+                src="assets/arrow-up-right.svg"
+                alt=""
+                width="14"
+                height="14"
+            /></a>
+          </div>
+        </div>
+        <div class="term" aria-label="Commands to fork and run pgsketch">
+          <div class="term-bar">~/code</div>
+          <pre><code><i>$</i> gh repo fork pratikdev/pgsketch --clone
+<u>✓ Cloned into ./pgsketch</u>
+<i>$</i> cd pgsketch &amp;&amp; pnpm install
+<i>$</i> pnpm dev
+<u>▲ PGSketch opens, with hot reload</u>
+<i>$</i> <span class="caret"></span></code></pre>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <section class="wrap closing">
+        <h2>Stop typing ALTER TABLE twice.</h2>
+        <p class="lede">
+          Draw the change once and get SQL that runs the first time.
+        </p>
+        <div class="actions">
+          <a
+            class="btn primary"
+            data-download="primary"
+            href="https://github.com/pratikdev/pgsketch/releases/latest"
+            >Download for Linux <small>.deb</small></a
+          >
+          <a
+            class="btn outline"
+            data-download="secondary"
+            href="https://github.com/pratikdev/pgsketch/releases/latest"
+            >Download for Windows <small>.exe</small></a
+          >
+        </div>
+      </section>
+      <!-- full-width white band, its top fading to transparent -->
+      <div class="foot">
+        <div class="wrap foot-inner">
+          <span>MIT licence</span>
+          <nav class="nav">
+            <a
+              class="link"
+              href="https://github.com/pratikdev/pgsketch/releases"
+              >Releases</a
+            >
+            <a class="link" href="https://github.com/pratikdev/pgsketch/issues"
+              >Issues</a
+            >
+            <a
+              class="link gh"
+              href="https://github.com/pratikdev/pgsketch"
+              aria-label="GitHub"
+              ><img src="assets/github.svg" alt="" width="22" height="22"
+            /></a>
+          </nav>
+        </div>
+      </div>
+    </footer>
+
+    <script src="main.js"></script>
+  </body>
+</html>
