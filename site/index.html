@@ -102,9 +102,18 @@
             >Download for Linux <small>.deb</small></a
           >
         </div>
-        <code class="oneliner" aria-label="Install on Linux from a terminal"
-          ><i>$</i> curl -fsSL https://pgsketch.pages.dev/install.sh | sh</code
-        >
+        <!-- main.js removes it for Windows visitors -->
+        <div class="oneliner">
+          <code aria-label="Install on Linux from a terminal"
+            ><i>$</i>
+            <span data-command
+              >curl -fsSL https://pgsketch.pages.dev/install.sh | sh</span
+            ></code
+          >
+          <button type="button" data-copy aria-label="Copy the command">
+            <img src="assets/copy.svg" alt="" width="14" height="14" />
+          </button>
+        </div>
         <a
           class="link small"
           href="https://github.com/pratikdev/pgsketch/releases"

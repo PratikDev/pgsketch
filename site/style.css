@@ -192,22 +192,45 @@ h1,
 
 /* Linux install one-liner under the hero buttons */
 .oneliner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   max-width: 100%;
-  overflow-x: auto;
-  padding: 0.5rem 0.875rem;
+  padding: 0.25rem 0.25rem 0.25rem 0.875rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--muted);
   font-family: var(--mono);
   font-size: 0.8125rem;
+}
+
+.oneliner code {
+  overflow-x: auto;
   white-space: nowrap;
-  user-select: all;
 }
 
 .oneliner i {
   color: var(--added);
   font-style: normal;
   user-select: none;
+}
+
+.oneliner button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: calc(var(--radius) * 0.6);
+  background: none;
+  cursor: pointer;
+  opacity: 0.6;
+}
+
+.oneliner button:hover {
+  background: var(--border);
+  opacity: 1;
 }
 
 .btn {

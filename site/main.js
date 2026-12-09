@@ -1,4 +1,4 @@
-/* global document, navigator, fetch */
+/* global document, navigator, fetch, setTimeout */
 // userAgentData is Chromium-only; Firefox and Safari fall back to the userAgent string.
 const platform = navigator.userAgentData?.platform ?? navigator.userAgent;
 const os = /win/i.test(platform) ? 'windows' : 'linux';
@@ -21,6 +21,20 @@ for (const btn of document.querySelectorAll('[data-download]')) {
     btn.replaceChildren(`Download for ${files[target].name} `, small);
   }
 }
+
+// The install one-liner is for Linux; Windows visitors get the .exe button only.
+const oneliner = document.querySelector('.oneliner');
+if (os === 'windows') oneliner?.remove();
+oneliner?.querySelector('[data-copy]')?.addEventListener('click', (e) => {
+  const icon = e.currentTarget.querySelector('img');
+  navigator.clipboard
+    .writeText(oneliner.querySelector('[data-command]').textContent)
+    .then(() => {
+      icon.src = 'assets/check.svg';
+      setTimeout(() => (icon.src = 'assets/copy.svg'), 1500);
+    })
+    .catch(() => {});
+});
 
 // Point the buttons at the latest release's files; on failure they keep the releases-page fallback.
 fetch('https://api.github.com/repos/pratikdev/pgsketch/releases/latest')
