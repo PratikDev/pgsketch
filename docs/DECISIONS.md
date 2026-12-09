@@ -1336,3 +1336,15 @@ A landing page where people download the `.deb` or the `.exe`.
 - **The page shows it under the hero's download button, and the README's Linux section leads with it.** Windows keeps the `.exe`.
 
 **Rationale:** one command is the shortest path for Linux users, and checking the published digest keeps it as safe as downloading the `.deb` by hand.
+
+## A Windows install one-liner and a `/download` page
+
+**Date & time:** 2026-12-10 04:14
+
+`irm https://pgsketch.pages.dev/install.ps1 | iex` installs or upgrades pgsketch on Windows, and a new page at `/download` lists every way to get it. The homepage no longer shows the Linux command.
+
+- **`site/install.ps1` mirrors `install.sh`.** It checks for 64-bit Windows, reads the latest release (or `$env:PGSKETCH_VERSION`) from the GitHub API, downloads the `_x64_setup.exe` to a temporary folder, compares its SHA-256 with the asset's `digest`, and runs it with `/S`, the NSIS installer's silent mode. The installer is per user, so there is no administrator prompt. The script runs in Windows PowerShell 5.1 and PowerShell 7: it turns on TLS 1.2, which 5.1 may not, and hides the progress bar, which slows 5.1's downloads. The work is in one function called at the end. Errors are printed instead of thrown, and it never calls `exit`, because under `iex` that would close the person's PowerShell window.
+- **`site/download/index.html`**, served by Cloudflare Pages at `/download/`. It has a card for each platform's file (`main.js` points it at the latest release, as it does for the homepage buttons) and both terminal commands, each with a copy button. It uses relative paths, so it still works when opened from a file. The header's **Download** link goes there on both pages, so it no longer leads straight to a file.
+- **The homepage keeps only its download buttons.** The commands live on the download page, so there is one place to keep them current.
+
+**Rationale:** each platform gets the same one-command path, and one page answers "how do I get it" for everyone, so the homepage does not have to choose a command by OS.

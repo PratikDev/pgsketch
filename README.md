@@ -135,7 +135,7 @@ Postgres 14 to 18 are supported and tested.
 
 ## Install
 
-pgsketch is packaged as a `.deb` for Debian-based systems and as an installer for Windows (x64). It needs a desktop session; there is no command-line interface. Both are on the [releases page](https://github.com/PratikDev/pgsketch/releases), each with its SHA-256, and [pgsketch.pages.dev](https://pgsketch.pages.dev/) links to the latest ones for your OS.
+pgsketch is packaged as a `.deb` for Debian-based systems and as an installer for Windows (x64). It needs a desktop session; there is no command-line interface. Both are on the [releases page](https://github.com/PratikDev/pgsketch/releases), each with its SHA-256, and [pgsketch.pages.dev/download](https://pgsketch.pages.dev/download/) lists every way to install the latest one.
 
 ### Linux
 
@@ -169,6 +169,14 @@ To remove it, run `sudo apt remove pgsketch`. Your saved connections and drafts 
 ### Windows
 
 The installer is for Windows 10 and 11, x64. It installs for your user only, so it needs no administrator rights.
+
+In PowerShell, one command downloads the latest installer, checks its SHA-256 and installs it silently. Run it again to upgrade, or set `$env:PGSKETCH_VERSION = '0.1.1'` first to install a given version.
+
+```powershell
+irm https://pgsketch.pages.dev/install.ps1 | iex
+```
+
+Or install it by hand:
 
 1. Download `pgsketch_<version>_x64_setup.exe` from the [releases page](https://github.com/PratikDev/pgsketch/releases).
 2. Run it. The installer is not code-signed yet, so SmartScreen warns about it: click **More info**, then **Run anyway**. You can pick the install folder.
