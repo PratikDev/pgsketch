@@ -4,6 +4,8 @@
 
 pgsketch is a desktop app for Linux and Windows for changing a Postgres schema on a diagram. You connect to a database, edit its tables on a canvas, and pgsketch writes the migration SQL for what you changed. **It never applies anything to your database.** You read the SQL, check it with a dry run if you like, and run it yourself.
 
+Website and downloads: [pgsketch.pages.dev](https://pgsketch.pages.dev/)
+
 ![Two failed hand-typed ALTER TABLE statements at 17:58, then the same rename drawn on the canvas, the SQL written, and a dry run that keeps nothing](docs/media/hero.gif)
 
 <sub>Cut from recordings of the app. The two errors in the terminal are what Postgres 16 really answered.</sub>
@@ -133,7 +135,7 @@ Postgres 14 to 18 are supported and tested.
 
 ## Install
 
-pgsketch is packaged as a `.deb` for Debian-based systems and as an installer for Windows (x64). It needs a desktop session; there is no command-line interface. Both are on the [releases page](https://github.com/PratikDev/pgsketch/releases), each with its SHA-256.
+pgsketch is packaged as a `.deb` for Debian-based systems and as an installer for Windows (x64). It needs a desktop session; there is no command-line interface. Both are on the [releases page](https://github.com/PratikDev/pgsketch/releases), each with its SHA-256, and [pgsketch.pages.dev](https://pgsketch.pages.dev/) links to the latest ones for your OS.
 
 ### Linux
 
