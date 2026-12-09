@@ -1309,3 +1309,16 @@ Found on the first Windows installer: the Start menu and the taskbar showed the 
 - **Build plan (0.1.0):** not rewritten. A dated note at the top says Windows came in 0.1.1 and points to the Windows plan. Its Decisions row "Platform" and the Non-goals line stay as they were.
 
 **Rationale:** the build plan is the record of what 0.1.0 set out to do, so changing its decisions after the fact would misstate that history; a note keeps it accurate and stops it from misleading. The README is what users read, so it has to match what ships.
+
+## A download page: a static `site/` folder, published by Cloudflare Pages
+
+**Date & time:** 2026-12-10 01:56
+
+A landing page where people download the `.deb` or the `.exe`.
+
+- **Plain HTML, CSS and one script in a top-level `site/` folder.** No framework, no build step and no `package.json`, so it is not a workspace package and stays out of `apps/`. It opens straight from the file as well as from a server.
+- **Published by Cloudflare Pages' own Git integration**, not a workflow: the project points at this repository with the output directory `site`, no build command, and `site/*` as the build watch path. No secrets live in the repository.
+- **Download links follow the latest release.** The release files carry the version in their names, so `main.js` asks the GitHub API for the latest release and points the buttons at its `.deb` and `.exe`; if that fails they lead to the releases page. The primary button is the visitor's OS, from `navigator.userAgentData` with the user-agent string as the fallback for Firefox and Safari.
+- **The app's look.** The colours are the light tokens of the renderer's `main.css`, copied as CSS variables (the site cannot import it), with Geist from a CDN; the dot background matches React Flow's default `<Background />`. Icons come from Lucide and Simple Icons. The images are copies of the ones in `docs/`.
+
+**Rationale:** one page with download buttons needs no tooling; reading the latest release keeps it correct after every release without editing it.
