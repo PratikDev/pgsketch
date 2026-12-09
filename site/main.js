@@ -26,7 +26,8 @@ for (const btn of document.querySelectorAll('[data-download]')) {
 fetch('https://api.github.com/repos/pratikdev/pgsketch/releases/latest')
   .then((res) => (res.ok ? res.json() : Promise.reject(res.status)))
   .then((release) => {
-    document.querySelector('[data-version]').textContent = release.tag_name;
+    for (const el of document.querySelectorAll('[data-version]'))
+      el.textContent = release.tag_name;
     const asset = (ext) =>
       release.assets.find((a) => a.name.endsWith(ext))?.browser_download_url;
     const links = { linux: asset('.deb'), windows: asset('.exe') };

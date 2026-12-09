@@ -119,7 +119,11 @@ a {
 .foot-inner {
   border-top: 1px solid var(--border);
   color: var(--muted-foreground);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
+}
+
+.foot-inner .link {
+  font-size: inherit;
 }
 
 .brand {
@@ -176,25 +180,6 @@ h1,
   max-width: 38rem;
   color: var(--muted-foreground);
   font-size: 1.125rem;
-}
-
-.badge {
-  background: var(--background);
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.25rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--muted-foreground);
-  font-size: 0.8125rem;
-}
-
-.dot {
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--added);
 }
 
 .actions {
