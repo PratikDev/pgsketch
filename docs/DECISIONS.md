@@ -1322,3 +1322,17 @@ A landing page where people download the `.deb` or the `.exe`.
 - **The app's look.** The colours are the light tokens of the renderer's `main.css`, copied as CSS variables (the site cannot import it), with Geist from a CDN; the dot background matches React Flow's default `<Background />`. Icons come from Lucide and Simple Icons. The images are copies of the ones in `docs/`.
 
 **Rationale:** one page with download buttons needs no tooling; reading the latest release keeps it correct after every release without editing it.
+
+## A Linux install one-liner: `site/install.sh`, served by the download page
+
+**Date & time:** 2026-12-10 03:40
+
+`curl -fsSL https://pgsketch.pages.dev/install.sh | sh` installs or upgrades pgsketch on Debian-based x86_64 Linux.
+
+- **It lives in `site/`**, so Cloudflare Pages serves it beside the page with no other hosting.
+- **It reads the release from the GitHub API**, the latest one or the one in `PGSKETCH_VERSION`, so it needs no edit after a release. It takes the SHA-256 from the asset's `digest` field, as the releases publish no checksum file, and stops if the download does not match.
+- **POSIX `sh`, no `jq`.** The JSON is read with `tr`, `grep` and `sed`, which every Debian system has. The whole script is one `main` called on the last line, so a download cut off mid-way runs nothing.
+- **`apt-get install -y` on the downloaded file**, with `sudo` unless already root, so apt pulls in the dependencies and a second run upgrades in place. `apt-get` rather than `apt` because `apt` warns that its command line is not stable for scripts. The temporary folder is made readable so apt does not note an unsandboxed download.
+- **The page shows it under the hero's download button, and the README's Linux section leads with it.** Windows keeps the `.exe`.
+
+**Rationale:** one command is the shortest path for Linux users, and checking the published digest keeps it as safe as downloading the `.deb` by hand.

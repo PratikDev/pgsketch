@@ -141,6 +141,14 @@ pgsketch is packaged as a `.deb` for Debian-based systems and as an installer fo
 
 The `.deb` is tested on Ubuntu 24.04 and Debian 12.
 
+On Ubuntu, Debian and other x86_64 systems with apt, one command downloads the latest `.deb`, checks its SHA-256 and installs it. Run it again to upgrade, or set `PGSKETCH_VERSION=0.1.1` to install a given version.
+
+```bash
+curl -fsSL https://pgsketch.pages.dev/install.sh | sh
+```
+
+Or install it by hand:
+
 1. Download `pgsketch_<version>_amd64.deb` from the [releases page](https://github.com/PratikDev/pgsketch/releases).
 2. Install it from the folder you downloaded it to. Installing from your home folder works, and apt only notes that it downloaded the file as root.
 
