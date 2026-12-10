@@ -2,6 +2,18 @@
   "name": "pgsketch",
   "version": "0.1.1",
   "description": "Run PGSketch, a visual Postgres schema editor, without installing it: npx pgsketch@latest",
+  "keywords": [
+    "postgres",
+    "postgresql",
+    "schema",
+    "erd",
+    "diagram",
+    "migration",
+    "sql",
+    "database",
+    "electron",
+    "npx"
+  ],
   "author": "Pratik Dev <pratikdevofficial1@gmail.com>",
   "license": "MIT",
   "repository": {
