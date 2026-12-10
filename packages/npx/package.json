@@ -1,0 +1,31 @@
+{
+  "name": "pgsketch",
+  "version": "0.1.1",
+  "description": "Run PGSketch, a visual Postgres schema editor, without installing it: npx pgsketch@latest",
+  "author": "Pratik Dev <pratikdevofficial1@gmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pratikdev/pgsketch.git",
+    "directory": "packages/npx"
+  },
+  "homepage": "https://pgsketch.pages.dev",
+  "type": "module",
+  "bin": {
+    "pgsketch": "cli.js"
+  },
+  "files": [
+    "cli.js",
+    "release.js"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2"
+  }
+}
