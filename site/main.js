@@ -45,7 +45,8 @@ fetch('https://api.github.com/repos/pratikdev/pgsketch/releases/latest')
       el.textContent = release.tag_name;
     const asset = (ext) =>
       release.assets.find((a) => a.name.endsWith(ext))?.browser_download_url;
-    const links = { linux: asset('.deb'), windows: asset('.exe') };
+    // `_setup.exe`: the release also has the portable `.exe`
+    const links = { linux: asset('.deb'), windows: asset('_setup.exe') };
     for (const btn of document.querySelectorAll('[data-os]')) {
       if (links[btn.dataset.os]) btn.href = links[btn.dataset.os];
     }
