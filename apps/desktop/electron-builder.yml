@@ -17,6 +17,8 @@ extraFiles:
 linux:
   target:
     - deb
+    # runs without installing; named for its arch (`x86_64`), so install.sh's `_amd64.deb` never matches it
+    - AppImage
   executableName: pgsketch
   icon: build/icons
   # the name the window has on the desktop (package.json `desktopName`), so a running window is
@@ -49,7 +51,13 @@ win:
     - target: nsis
       arch:
         - x64
+    - target: portable
+      arch:
+        - x64
   artifactName: pgsketch_${version}_x64_setup.${ext}
+# a single .exe that runs without installing; its own name, so `*_x64_setup.exe` (site/install.ps1) never matches it
+portable:
+  artifactName: pgsketch_${version}_x64_portable.${ext}
 nsis:
   # per user, so it installs without an administrator prompt, like `apt remove` it keeps the
   # saved connections and drafts, and the person can pick the folder
