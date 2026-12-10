@@ -1,0 +1,31 @@
+name: npm
+
+# publishes packages/npx when a GitHub release is published, with npm's trusted publishing (OIDC):
+# no token is stored, and npm adds a provenance statement
+on:
+  release:
+    types: [published]
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: packages/npx
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # trusted publishing needs npm 11.5.1 or later
+      - run: npm install -g npm@latest
+      # a release whose tag is not the package's version would publish the wrong number
+      - run: test "v$(node -p "require('./package.json').version")" = "$TAG"
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+      - run: node --test
+      - run: npm publish

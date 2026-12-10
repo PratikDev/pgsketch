@@ -1386,3 +1386,15 @@ A landing page where people download the `.deb` or the `.exe`.
 - **The download page lists it last in its Terminal section, under "Or try it once without installing", and `main.js` now looks for `_setup.exe`.** Releases now carry two `.exe` files, and the Windows buttons must keep pointing at the installer.
 
 **Rationale:** one command that works the same on Linux and Windows and leaves nothing installed, with the same SHA-256 check as the install scripts.
+
+## Publishing `pgsketch` to npm from CI
+
+**Date & time:** 2026-12-10 08:35
+
+`.github/workflows/npm.yml` publishes `packages/npx` when a GitHub release is published.
+
+- **Trusted publishing (OIDC), not a token.** npmjs.com is told to trust this repository's `npm.yml`, so the job publishes with a short-lived OIDC token (`id-token: write`) and nothing is stored as a secret. npm adds a provenance statement, as the repository and package are public. The job updates npm first, as trusted publishing needs npm 11.5.1 or later.
+- **It stops if the release tag is not `v` + the package's version**, so a release cut without bumping `packages/npx/package.json` cannot publish a wrong or reused number. It runs the package's tests first.
+- **Uploading files to an existing release does not publish.** Only `release: published` triggers it.
+
+**Rationale:** the npm package follows the app's version, so publishing it with the release removes a manual step and a stored credential.
