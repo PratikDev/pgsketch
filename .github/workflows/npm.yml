@@ -1,7 +1,8 @@
 name: npm
 
-# publishes packages/npx when a GitHub release is published, with npm's trusted publishing (OIDC):
-# no token is stored, and npm adds a provenance statement
+# stages packages/npx on npm when a GitHub release is published, with npm's trusted publishing
+# (OIDC): no token is stored. The trusted publisher may only stage, so the version goes live once a
+# maintainer approves it with 2FA (`npm stage approve <stage-id>` or on npmjs.com)
 on:
   release:
     types: [published]
@@ -28,4 +29,4 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name }}
       - run: node --test
-      - run: npm publish
+      - run: npm stage publish --provenance

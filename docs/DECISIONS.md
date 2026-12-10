@@ -1389,12 +1389,13 @@ A landing page where people download the `.deb` or the `.exe`.
 
 ## Publishing `pgsketch` to npm from CI
 
-**Date & time:** 2026-12-10 08:35
+**Date & time:** 2026-12-10 08:35 (staging added 08:55)
 
-`.github/workflows/npm.yml` publishes `packages/npx` when a GitHub release is published.
+`.github/workflows/npm.yml` stages `packages/npx` on npm when a GitHub release is published, and a maintainer approves it.
 
-- **Trusted publishing (OIDC), not a token.** npmjs.com is told to trust this repository's `npm.yml`, so the job publishes with a short-lived OIDC token (`id-token: write`) and nothing is stored as a secret. npm adds a provenance statement, as the repository and package are public. The job updates npm first, as trusted publishing needs npm 11.5.1 or later.
-- **It stops if the release tag is not `v` + the package's version**, so a release cut without bumping `packages/npx/package.json` cannot publish a wrong or reused number. It runs the package's tests first.
-- **Uploading files to an existing release does not publish.** Only `release: published` triggers it.
+- **Trusted publishing (OIDC), not a token.** npmjs.com is told to trust this repository's `npm.yml`, so the job signs in with a short-lived OIDC token (`id-token: write`) and nothing is stored as a secret. The job updates npm first, as trusted publishing needs npm 11.5.1 or later.
+- **It stages; a person approves.** The trusted publisher has "allow `npm publish`" off, so it may only run `npm stage publish`. The staged version is not public until a maintainer approves it with 2FA, on npmjs.com or with `npm stage approve <stage-id>` (`npm stage list pgsketch` shows the id); `npm stage reject` drops it. A leaked CI token alone cannot ship a version. `--provenance` asks for a provenance statement, as `npm stage publish` defaults it to off.
+- **It stops if the release tag is not `v` + the package's version**, so a release cut without bumping `packages/npx/package.json` cannot stage a wrong or reused number. It runs the package's tests first.
+- **Uploading files to an existing release does not stage anything.** Only `release: published` triggers it.
 
-**Rationale:** the npm package follows the app's version, so publishing it with the release removes a manual step and a stored credential.
+**Rationale:** the npm package follows the app's version, so staging it with the release removes the manual build and publish and a stored credential, while the approval keeps a person's 2FA on every version that goes live.
