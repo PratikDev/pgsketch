@@ -84,11 +84,12 @@ describe('the poller on a real database', () => {
       'CREATE TABLE public.scratch (id integer PRIMARY KEY)',
     );
     const { onChange, poller } = await watch();
-    await server.admin.query('DROP TABLE public.scratch');
+    // one transaction, so no reading can see the table missing: only the new OIDs can count
     await server.admin.query(
-      'CREATE TABLE public.scratch (id integer PRIMARY KEY)',
+      'BEGIN; DROP TABLE public.scratch; CREATE TABLE public.scratch (id integer PRIMARY KEY); COMMIT',
     );
-    await vi.waitFor(() => expect(onChange).toHaveBeenCalledTimes(1), {
+    // at least once: a reading that overlaps the commit can see a mix of both states
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalled(), {
       timeout: 5000,
     });
     poller.stop();
