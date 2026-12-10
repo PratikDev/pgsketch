@@ -137,6 +137,16 @@ Postgres 14 to 18 are supported and tested.
 
 pgsketch is packaged as a `.deb` for Debian-based systems and as an installer for Windows (x64). It needs a desktop session; there is no command-line interface. Both are on the [releases page](https://github.com/PratikDev/pgsketch/releases), each with its SHA-256, and [pgsketch.pages.dev/download](https://pgsketch.pages.dev/download/) lists every way to install the latest one.
 
+### Try it without installing
+
+With Node.js 20 or later, on Linux or Windows x64:
+
+```sh
+npx pgsketch@latest
+```
+
+It downloads the latest release's single-file build (the AppImage on Linux, the portable `.exe` on Windows), checks its SHA-256, keeps it in your cache folder and starts it. Later runs start the cached copy until a new release comes out. Your saved connections and drafts go to the same place as an installed pgsketch's.
+
 ### Linux
 
 The `.deb` is tested on Ubuntu 24.04 and Debian 12.

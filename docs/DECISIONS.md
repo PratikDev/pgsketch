@@ -1348,3 +1348,41 @@ A landing page where people download the `.deb` or the `.exe`.
 - **The homepage keeps only its download buttons.** The commands live on the download page, so there is one place to keep them current.
 
 **Rationale:** each platform gets the same one-command path, and one page answers "how do I get it" for everyone, so the homepage does not have to choose a command by OS.
+
+## A portable Windows build
+
+**Date & time:** 2026-12-10 07:30
+
+`pnpm --filter @pgsketch/desktop package:win` now builds electron-builder's `portable` target beside the NSIS installer: `pgsketch_<version>_x64_portable.exe`, a single file that runs without installing.
+
+- **Its own name.** The portable target sets its own `artifactName`, ending in `_x64_portable.exe`, so `site/install.ps1` and CI, which look for `*_x64_setup.exe`, never pick it up.
+- **CI uploads it with the installer** in the `pgsketch-setup` artifact. Releases are published by hand, so it is attached to the release like the other files, and GitHub's asset `digest` gives its SHA-256 as it does for them.
+- **CI does not run it.** The packaged E2E test keeps running the installed copy; the portable file is the same app unpacked to a temporary folder at launch.
+
+**Rationale:** it is the first step towards a "try without installing" command; an NSIS installer cannot run without installing.
+
+## A Linux AppImage
+
+**Date & time:** 2026-12-10 07:30
+
+`pnpm --filter @pgsketch/desktop package` now builds an AppImage beside the `.deb`: `pgsketch_<version>_x86_64.AppImage`, a single file that runs without installing.
+
+- **Its name comes from the shared `artifactName`.** electron-builder names the AppImage's arch `x86_64` and the `.deb`'s `amd64`, so `site/install.sh` and CI, which look for `_amd64.deb`, never pick it up.
+- **CI uploads it with the `.deb`** in the `pgsketch-deb` artifact. As with the portable `.exe`, it is attached to the release by hand, and the asset `digest` gives its SHA-256.
+- **CI does not run it.** It passes `e2e/packaged.spec.ts` when run locally, but GitHub's Ubuntu runners have no FUSE, which an AppImage needs to mount itself.
+
+**Rationale:** the Linux side of a "try without installing" command, next to the portable Windows build.
+
+## `npx pgsketch@latest`
+
+**Date & time:** 2026-12-10 08:00
+
+`npx pgsketch@latest` runs PGSketch without installing it. The npm package is `packages/npx`, published as `pgsketch`.
+
+- **It installs nothing itself.** It picks the release file for the system (`_x86_64.AppImage` on Linux x64, `_x64_portable.exe` on Windows x64), reads the latest release (or `PGSKETCH_VERSION`) from the GitHub API, downloads the file to a `.part`, checks its SHA-256 against the asset's `digest`, and only then moves it into place in `~/.cache/pgsketch-npx` (`$XDG_CACHE_HOME`) or `%LOCALAPPDATA%\pgsketch-npx`. It then starts it with the arguments it was given and exits with its exit code. The next run starts the cached file until a new release has a new file name, and a new download deletes the old ones, as each is over 100 MB.
+- **Plain JavaScript with no runtime dependencies.** npm runs the `bin` straight from `node_modules`, where Node does not strip TypeScript types, so the files are `.js`, type-checked with `// @ts-check` and JSDoc, and tested with `node --test`. It needs Node.js 20 or later, for the built-in `fetch`.
+- **Without FUSE, the AppImage unpacks itself.** Ubuntu 22.04 and later do not ship `libfuse2`, which the AppImage needs to mount itself. When `/dev/fuse` or `libfuse.so.2` is missing, the wrapper sets `APPIMAGE_EXTRACT_AND_RUN=1`, so the AppImage unpacks to a temporary folder on each start (about 1.5 seconds) instead of failing.
+- **Its version follows the app's.** It is bumped with the other `package.json` files on each release, though any version runs the latest release.
+- **The download page lists it last in its Terminal section, under "Or try it once without installing", and `main.js` now looks for `_setup.exe`.** Releases now carry two `.exe` files, and the Windows buttons must keep pointing at the installer.
+
+**Rationale:** one command that works the same on Linux and Windows and leaves nothing installed, with the same SHA-256 check as the install scripts.
