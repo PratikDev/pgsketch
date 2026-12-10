@@ -1,4 +1,4 @@
-# Using pgsketch
+# Using PGSketch
 
 The [README](../README.md#a-tour) has the short tour. This page has the details behind each step.
 
@@ -8,7 +8,7 @@ Connect with host, port, user and password, with a connection string, or, on Lin
 
 The SSL mode follows libpq's meanings: `disable`, `prefer`, `require` and `verify-full`. It starts at `disable` for local hosts and `require` for remote ones, and a pasted connection string's `sslmode` only fills the selector, which is the one place the mode is decided.
 
-Tick **Remember this connection** to save it. The password is encrypted with your system keyring (on Windows, the system's own per-user encryption) and kept by the main process alone: the interface asks to open a saved connection by its ID and never holds the password. Without a keyring the connection is saved without its password, and pgsketch says so.
+Tick **Remember this connection** to save it. The password is encrypted with your system keyring (on Windows, the system's own per-user encryption) and kept by the main process alone: the interface asks to open a saved connection by its ID and never holds the password. Without a keyring the connection is saved without its password, and PGSketch says so.
 
 ## The canvas
 
@@ -34,11 +34,11 @@ There is no side panel. You click what you want to change.
 
 Tab walks name → type → next row. Changes show on the diagram as you make them: **added** in green, **modified** in amber with the old value on hover, and **removed** in red with a strikethrough, still visible and restorable until you reload. The top bar counts the changes and the risky ones among them. Unsaved edits survive closing the app.
 
-pgsketch refuses a foreign key between types that cannot be compared and tells you why.
+PGSketch refuses a foreign key between types that cannot be compared and tells you why.
 
 ## Removing
 
-Deleting a column takes with it everything that depends on it: the constraints and indexes on its table that include it, and the foreign keys on other tables that point at it. They are all shown as removed, and all come back together when you restore the column. Deleting a table does the same, and its incoming foreign keys show as removed straight away. If something pgsketch cannot rewrite depends on what you are removing (a view, a policy, a foreign key it treats as read-only), the removal is refused and the reason is named.
+Deleting a column takes with it everything that depends on it: the constraints and indexes on its table that include it, and the foreign keys on other tables that point at it. They are all shown as removed, and all come back together when you restore the column. Deleting a table does the same, and its incoming foreign keys show as removed straight away. If something PGSketch cannot rewrite depends on what you are removing (a view, a policy, a foreign key it treats as read-only), the removal is refused and the reason is named.
 
 ## The generated SQL
 
@@ -65,8 +65,8 @@ New constraints and indexes are named the way Postgres names them (`t_pkey`, `t_
 
 ## When the database changes underneath you
 
-pgsketch fingerprints the catalogs every five seconds and when the window gets focus. If a change is exactly what your edits describe (you ran the SQL), it adopts the new schema, keeps your layout, and shows "Changes applied". If it is something else, it blocks Generate SQL and Validate with a banner until you reload, which asks before it discards your edits. A restart after running the SQL while the app was closed is told the same way. Generate SQL and Validate check the fingerprint themselves first, so a stale view can never produce a migration.
+PGSketch fingerprints the catalogs every five seconds and when the window gets focus. If a change is exactly what your edits describe (you ran the SQL), it adopts the new schema, keeps your layout, and shows "Changes applied". If it is something else, it blocks Generate SQL and Validate with a banner until you reload, which asks before it discards your edits. A restart after running the SQL while the app was closed is told the same way. Generate SQL and Validate check the fingerprint themselves first, so a stale view can never produce a migration.
 
 ## Read-only objects
 
-Anything with an attribute pgsketch does not model is read-only: shown with a lock, kept, and never dropped and re-created, so it cannot lose a detail on the way. That covers partial and expression indexes, `DESC`/`INCLUDE`/opclass indexes, deferrable and `NOT VALID` constraints, exclusion constraints, generated columns, `serial` defaults and partitioned tables. It is dropped only as a visible, named consequence of deleting its own table or column.
+Anything with an attribute PGSketch does not model is read-only: shown with a lock, kept, and never dropped and re-created, so it cannot lose a detail on the way. That covers partial and expression indexes, `DESC`/`INCLUDE`/opclass indexes, deferrable and `NOT VALID` constraints, exclusion constraints, generated columns, `serial` defaults and partitioned tables. It is dropped only as a visible, named consequence of deleting its own table or column.

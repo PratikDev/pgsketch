@@ -1,10 +1,10 @@
-# pgsketch — Windows Support Plan
+# PGSketch — Windows Support Plan
 
 Nov 2, 2026 · built and shipped in 0.1.1 (Nov 6, 2026); status updated Dec 9, 2026
 
 ## Overview
 
-pgsketch 0.1.0 is a Linux app that ships as a `.deb`. This plan makes it run on Windows 10 and 11 (x64) and ship as an installer, without changing what the app does. The core, the editor and the database code are already portable; what is left is a short list of places that assume Linux, plus packaging, release and test work. Each item below says what is wrong, what to do about it, and how it is tested.
+PGSketch 0.1.0 is a Linux app that ships as a `.deb`. This plan makes it run on Windows 10 and 11 (x64) and ship as an installer, without changing what the app does. The core, the editor and the database code are already portable; what is left is a short list of places that assume Linux, plus packaging, release and test work. Each item below says what is wrong, what to do about it, and how it is tested.
 
 ### Goals
 
@@ -153,7 +153,7 @@ nsis:
 1. **First Windows release: unsigned.** The README's install section says to click "More info" and "Run anyway", and publishes the SHA-256 of the installer next to the download so it can be checked.
 2. **Then sign.** Apply to SignPath Foundation, which signs open-source projects for free; failing that, Azure Trusted Signing. electron-builder takes the signing configuration from environment variables, so signing is a CI secret and a workflow step, with no change to the app or the build file. Never commit a certificate or a password.
 
-**Licence.** SignPath's free signing needs a public repository under an OSI-approved licence. pgsketch has been MIT since Nov 2, 2026, so that is met, and the application can be sent as soon as there is a first Windows release to point at. Approval can still take weeks, which is why the first release ships unsigned.
+**Licence.** SignPath's free signing needs a public repository under an OSI-approved licence. PGSketch has been MIT since Nov 2, 2026, so that is met, and the application can be sent as soon as there is a first Windows release to point at. Approval can still take weeks, which is why the first release ships unsigned.
 
 ### W8. CI and release (`.github/workflows`)
 

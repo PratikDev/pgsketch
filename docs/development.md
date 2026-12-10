@@ -1,4 +1,4 @@
-# Developing pgsketch
+# Developing PGSketch
 
 You need Node 24, pnpm, and Docker for the database tests. How the code fits together is in [architecture.md](architecture.md).
 
@@ -7,7 +7,7 @@ pnpm install
 pnpm dev
 ```
 
-`pnpm dev` starts the app with hot reload. `pnpm dev:tmp` does the same with an empty data folder made for that run, so your saved connections and drafts are untouched (and, as it has its own single-instance lock, it can run beside an installed pgsketch).
+`pnpm dev` starts the app with hot reload. `pnpm dev:tmp` does the same with an empty data folder made for that run, so your saved connections and drafts are untouched (and, as it has its own single-instance lock, it can run beside an installed PGSketch).
 
 ## A database to open
 

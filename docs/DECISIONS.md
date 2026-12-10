@@ -200,7 +200,7 @@ A partitioned table or a partition makes its columns, constraints and indexes re
 
 Added `unsupported-type` (a column whose type has non-integer modifiers; its type is kept as the raw text) and `fk-set-columns` (Postgres 15+ `ON DELETE SET NULL (cols)`). A unique or primary key constraint is read-only for the same reasons as its backing index: INCLUDE columns, a non-default operator class, storage options or tablespace, NULLS NOT DISTINCT. Any non-default sort order (DESC, or NULLS FIRST/LAST) is `desc-index`. `NO INHERIT` only counts for check constraints, because Postgres marks every other constraint non-inheritable. Columns added in Postgres 15 and later are read through `to_jsonb(row) ->> 'column'`, which returns NULL on 14.
 
-**Rationale:** the plan's rule is "any attribute pgsketch doesn't model makes an object read-only"; these are the attributes it doesn't model. Each was checked against a real Postgres.
+**Rationale:** the plan's rule is "any attribute PGSketch doesn't model makes an object read-only"; these are the attributes it doesn't model. Each was checked against a real Postgres.
 
 ## Index columns include everything the index touches when it is read-only
 
@@ -422,7 +422,7 @@ A unit test goes through every ordered pair of 20 common types and requires exac
 
 **Date & time:** 2026-10-25 17:59 (G2)
 
-`assessRisk(op, baseline)` returns a list of `{ level, message }` with level `destructive`, `may-fail`, `breaks-app` or `locks` (shown as "locks or slow"); no risks means safe. Dropping a table or column is destructive, and so is dropping a read-only constraint or index, which pgsketch can't recreate, named in the message. Renaming a table or column breaks app code. `setNotNull` may fail and scans the table. A new NOT NULL column with no default and no identity may fail. Adding a primary key, unique, check or foreign key constraint to a table that already exists may fail and scans the table; adding an index blocks writes. A type change is destructive if `classifyTypeChange` says lossy, may fail if it says may-fail, and also takes a lock if it rewrites the table. Constraints and indexes on a table created in the same migration are safe: it is empty. Everything else (renaming a constraint or index, defaults, dropping NOT NULL, comments, creating schemas and tables) is safe. Messages use the loaded schema's names, and `assessRisk` never throws, because it runs on every edit, even while the model is invalid.
+`assessRisk(op, baseline)` returns a list of `{ level, message }` with level `destructive`, `may-fail`, `breaks-app` or `locks` (shown as "locks or slow"); no risks means safe. Dropping a table or column is destructive, and so is dropping a read-only constraint or index, which PGSketch can't recreate, named in the message. Renaming a table or column breaks app code. `setNotNull` may fail and scans the table. A new NOT NULL column with no default and no identity may fail. Adding a primary key, unique, check or foreign key constraint to a table that already exists may fail and scans the table; adding an index blocks writes. A type change is destructive if `classifyTypeChange` says lossy, may fail if it says may-fail, and also takes a lock if it rewrites the table. Constraints and indexes on a table created in the same migration are safe: it is empty. Everything else (renaming a constraint or index, defaults, dropping NOT NULL, comments, creating schemas and tables) is safe. Messages use the loaded schema's names, and `assessRisk` never throws, because it runs on every edit, even while the model is invalid.
 
 **Rationale:** the plan's table, applied operation by operation. Two points are mine: a unique index may fail on duplicates just as a unique constraint does, and "the table rewrites" is decided by `typeChangeRewritesTable`, which says no rewrite only for the widenings that change a type modifier or share a representation (a longer `varchar`, `varchar` to `text`, `text` to plain `varchar`, more `numeric` digits at the same scale) and treats every other change as a rewrite. That can only add a warning, and a DB test checks the "no rewrite" claims against the table's file on disk.
 
@@ -567,7 +567,7 @@ The app database is opened with Node's built-in `node:sqlite` (`DatabaseSync`). 
 
 **Date & time:** 2026-10-25 22:58 (I4)
 
-`store/migrations/NNN_name.sql` files are found with `import.meta.glob` (as raw text, so they are inside the bundle and need no path at run time). `migrate(db)` runs each file above the database's `PRAGMA user_version` in its own transaction together with the version bump, so a failing step rolls back and leaves the earlier ones. A database whose version is higher than the newest file (from a newer pgsketch) is refused with a clear error and left alone. `openAppDb(path)` opens the file or `:memory:`, sets `journal_mode = WAL` and `foreign_keys = ON`, migrates, and closes the database again if anything fails. `001_init.sql` is the plan's schema as written. Where the file lives is I10's job.
+`store/migrations/NNN_name.sql` files are found with `import.meta.glob` (as raw text, so they are inside the bundle and need no path at run time). `migrate(db)` runs each file above the database's `PRAGMA user_version` in its own transaction together with the version bump, so a failing step rolls back and leaves the earlier ones. A database whose version is higher than the newest file (from a newer PGSketch) is refused with a clear error and left alone. `openAppDb(path)` opens the file or `:memory:`, sets `journal_mode = WAL` and `foreign_keys = ON`, migrates, and closes the database again if anything fails. `001_init.sql` is the plan's schema as written. Where the file lives is I10's job.
 
 **Rationale:** the plan fixes the mechanism (numbered files, `user_version`, those two pragmas); the glob avoids a list of files to keep in step, and refusing a newer database avoids silently running an old schema over new data.
 
@@ -990,7 +990,7 @@ A click on a line opens `editors/FkPopover.tsx` where it was clicked: the key (`
 
 **Date & time:** 2026-10-30 18:20
 
-Every table has a bar at its foot (`canvas/NodeFooter.tsx`, `FOOTER_HEIGHT` 28 px, counted in `nodeHeight`): "2 indexes · 1 check", and, to the right, what depends on the table and pgsketch doesn't edit ("1 view", names on hover; sequences are left out, since an identity or serial column has its own). A click opens it into two lists, Indexes and Constraints, with "+ Index" and "+ Check" under them; opening it is local to the node, and an index or check being added opens it and leaves it open. The toolbar has Add index and Add check too, which open the same editors. The lists show state like rows do (green, amber, struck through, red outline, lock), a removed one comes back by a click, and the name of an index or constraint is renamed in place (which stops its name following its table and columns).
+Every table has a bar at its foot (`canvas/NodeFooter.tsx`, `FOOTER_HEIGHT` 28 px, counted in `nodeHeight`): "2 indexes · 1 check", and, to the right, what depends on the table and PGSketch doesn't edit ("1 view", names on hover; sequences are left out, since an identity or serial column has its own). A click opens it into two lists, Indexes and Constraints, with "+ Index" and "+ Check" under them; opening it is local to the node, and an index or check being added opens it and leaves it open. The toolbar has Add index and Add check too, which open the same editors. The lists show state like rows do (green, amber, struck through, red outline, lock), a removed one comes back by a click, and the name of an index or constraint is renamed in place (which stops its name following its table and columns).
 
 `IndexEditor` picks columns in the order they are clicked (each shows its place; clicking again takes it out) and has a Unique box; its name is the one `assignNames` gives (`invoices_total_user_id_idx`). `CheckEditor` is an `ExpressionInput` whose answer carries the columns the check uses, and "Add check" is on once Postgres has read it; the name follows the columns (`line_items_check` for several, `line_items_label_check` for one). When the role can't create temporary tables (the fallback flag from M10) it says so instead of showing an input, and adds nothing.
 
@@ -1010,7 +1010,7 @@ A table's comment is edited from its toolbar, a column's from `⋯` → Comment�
 
 **Date & time:** 2026-10-30 18:20
 
-What pgsketch doesn't edit has a lock (`LockIcon`) and the reason on hover, as the table and column had since L8, and now the footer lists too: a read-only index (hover also has its definition from Postgres) or constraint has a lock, its name is text, and it has no delete. Whatever depends on a table is counted in the footer. The e2e test uses a second server with a table of a generated column and an exclusion constraint, and the fixture's partial index and view.
+What PGSketch doesn't edit has a lock (`LockIcon`) and the reason on hover, as the table and column had since L8, and now the footer lists too: a read-only index (hover also has its definition from Postgres) or constraint has a lock, its name is text, and it has no delete. Whatever depends on a table is counted in the footer. The e2e test uses a second server with a table of a generated column and an exclusion constraint, and the fixture's partial index and view.
 
 An error on an index or a constraint of a table is an error on the table too: its node is outlined (`aria-invalid`) with the message on hover, and the entry in the footer that has it is outlined too. The e2e test names a new index `invoices`, which clashes with the table of that name in the same schema, and sees both; renaming it again takes them away.
 
@@ -1327,7 +1327,7 @@ A landing page where people download the `.deb` or the `.exe`.
 
 **Date & time:** 2026-12-10 03:40
 
-`curl -fsSL https://pgsketch.pages.dev/install.sh | sh` installs or upgrades pgsketch on Debian-based x86_64 Linux.
+`curl -fsSL https://pgsketch.pages.dev/install.sh | sh` installs or upgrades PGSketch on Debian-based x86_64 Linux.
 
 - **It lives in `site/`**, so Cloudflare Pages serves it beside the page with no other hosting.
 - **It reads the release from the GitHub API**, the latest one or the one in `PGSKETCH_VERSION`, so it needs no edit after a release. It takes the SHA-256 from the asset's `digest` field, as the releases publish no checksum file, and stops if the download does not match.
@@ -1341,7 +1341,7 @@ A landing page where people download the `.deb` or the `.exe`.
 
 **Date & time:** 2026-12-10 04:14
 
-`irm https://pgsketch.pages.dev/install.ps1 | iex` installs or upgrades pgsketch on Windows, and a new page at `/download` lists every way to get it. The homepage no longer shows the Linux command.
+`irm https://pgsketch.pages.dev/install.ps1 | iex` installs or upgrades PGSketch on Windows, and a new page at `/download` lists every way to get it. The homepage no longer shows the Linux command.
 
 - **`site/install.ps1` mirrors `install.sh`.** It checks for 64-bit Windows, reads the latest release (or `$env:PGSKETCH_VERSION`) from the GitHub API, downloads the `_x64_setup.exe` to a temporary folder, compares its SHA-256 with the asset's `digest`, and runs it with `/S`, the NSIS installer's silent mode. The installer is per user, so there is no administrator prompt. The script runs in Windows PowerShell 5.1 and PowerShell 7: it turns on TLS 1.2, which 5.1 may not, and hides the progress bar, which slows 5.1's downloads. The work is in one function called at the end. Errors are printed instead of thrown, and it never calls `exit`, because under `iex` that would close the person's PowerShell window.
 - **`site/download/index.html`**, served by Cloudflare Pages at `/download/`. It has a card for each platform's file (`main.js` points it at the latest release, as it does for the homepage buttons) and both terminal commands, each with a copy button. It uses relative paths, so it still works when opened from a file. The header's **Download** link goes there on both pages, so it no longer leads straight to a file.

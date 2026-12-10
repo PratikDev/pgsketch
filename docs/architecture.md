@@ -1,4 +1,4 @@
-# How pgsketch works
+# How PGSketch works
 
 ```mermaid
 flowchart LR
@@ -23,7 +23,7 @@ A pnpm workspace with two packages.
 
 One edit goes like this: a store action changes `desired`; a selector runs `diff(baseline, desired)` and the risk assessment; the canvas redraws the touched nodes and the top bar updates its counts; a second of idle time later the draft is saved. Objects carry stable IDs (from Postgres OIDs), so a rename is a rename and not a drop and an add.
 
-Defaults and checks are compared in Postgres's own normal form, because `'active'` comes back as `'active'::text` and comparing raw text would invent changes. pgsketch asks the connected database for the canonical form of what you typed, inside a rolled-back transaction on a connection of its own, with `search_path` handled so names resolve as they do in your session. A statement can never smuggle in a `COMMIT`: every statement goes through the extended protocol, which accepts exactly one per message.
+Defaults and checks are compared in Postgres's own normal form, because `'active'` comes back as `'active'::text` and comparing raw text would invent changes. PGSketch asks the connected database for the canonical form of what you typed, inside a rolled-back transaction on a connection of its own, with `search_path` handled so names resolve as they do in your session. A statement can never smuggle in a `COMMIT`: every statement goes through the extended protocol, which accepts exactly one per message.
 
 The design and every decision behind it are in the [build plan](<pgsketch — Build Plan (0.1.0).md>). Decisions made while building it are in [`DECISIONS.md`](DECISIONS.md), including measurements of how the canvas behaves on a schema of 300 tables.
 

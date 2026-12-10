@@ -1,8 +1,8 @@
-# pgsketch
+# PGSketch
 
 [![PGSketch Logo](apps/desktop/build/icons/256x256.png)](apps/desktop/build/icons/256x256.png)
 
-pgsketch is a desktop app for Linux and Windows for changing a Postgres schema on a diagram. You connect to a database, edit its tables on a canvas, and pgsketch writes the migration SQL for what you changed. **It never applies anything to your database.** You read the SQL, check it with a dry run if you like, and run it yourself.
+PGSketch is a desktop app for Linux and Windows for changing a Postgres schema on a diagram. You connect to a database, edit its tables on a canvas, and PGSketch writes the migration SQL for what you changed. **It never applies anything to your database.** You read the SQL, check it with a dry run if you like, and run it yourself.
 
 [![Website](https://img.shields.io/badge/website-pgsketch.pages.dev-336791)](https://pgsketch.pages.dev/)
 [![Download](https://img.shields.io/badge/download-Linux%20%7C%20Windows-336791)](https://pgsketch.pages.dev/download/)
@@ -30,13 +30,13 @@ irm https://pgsketch.pages.dev/install.ps1 | iex
 npx pgsketch@latest
 ```
 
-Each release also has a `.deb`, a Windows `_setup.exe`, a portable Windows `.exe` and a Linux AppImage on the [releases page](https://github.com/PratikDev/pgsketch/releases), each with its SHA-256. Manual steps, uninstalling and where pgsketch keeps its files are in [docs/install.md](docs/install.md).
+Each release also has a `.deb`, a Windows `_setup.exe`, a portable Windows `.exe` and a Linux AppImage on the [releases page](https://github.com/PratikDev/pgsketch/releases), each with its SHA-256. Manual steps, uninstalling and where PGSketch keeps its files are in [docs/install.md](docs/install.md).
 
 Postgres 14 to 18 are supported and tested.
 
 ## Why it exists
 
-A column rename is one line of SQL, and it still goes wrong. Bigger changes (a type change that needs a `USING`, a foreign key that has to come off before a column can go) are easy to order wrongly. pgsketch diffs what you drew against what the database looks like now, orders the statements so every dependency exists when it runs, and warns above each one that can lose data, fail on real rows, or break your code. There is no project file and no migration history table: the database is the source of truth, and the SQL is yours.
+A column rename is one line of SQL, and it still goes wrong. Bigger changes (a type change that needs a `USING`, a foreign key that has to come off before a column can go) are easy to order wrongly. PGSketch diffs what you drew against what the database looks like now, orders the statements so every dependency exists when it runs, and warns above each one that can lose data, fail on real rows, or break your code. There is no project file and no migration history table: the database is the source of truth, and the SQL is yours.
 
 ## A tour
 
@@ -68,7 +68,7 @@ Drag from one column to another to make a foreign key. Click the line for `ON DE
 
 ![Deleting a column, which stays on the canvas struck through in red, then restoring it](docs/media/removed.gif)
 
-Deleting a column also removes what depends on it, and restoring it brings all of that back. A removal that would break something pgsketch cannot rewrite, such as a view, is refused with the reason.
+Deleting a column also removes what depends on it, and restoring it brings all of that back. A removal that would break something PGSketch cannot rewrite, such as a view, is refused with the reason.
 
 ### Generate, validate, deliver
 
@@ -97,9 +97,9 @@ Risky statements get one of four warnings: **destructive**, **may fail**, **brea
 
 ### When the database changes underneath you
 
-![Creating a table, generating its SQL, running that SQL from another session, and pgsketch taking it with a Changes applied message](docs/media/applied.gif)
+![Creating a table, generating its SQL, running that SQL from another session, and PGSketch taking it with a Changes applied message](docs/media/applied.gif)
 
-pgsketch notices when the database changes. If you ran its SQL, it adopts the new schema and keeps your layout. If something else changed, it blocks Generate SQL until you reload, so a stale view never produces a migration.
+PGSketch notices when the database changes. If you ran its SQL, it adopts the new schema and keeps your layout. If something else changed, it blocks Generate SQL until you reload, so a stale view never produces a migration.
 
 The details behind every step (SSL modes, statement ordering, what each warning covers, Validate's timeouts) are in [docs/usage.md](docs/usage.md).
 
@@ -113,7 +113,7 @@ The details behind every step (SSL modes, statement ordering, what each warning 
 | Comments on tables and columns                                                   | Views, functions, triggers, partitions, policies, domains and sequences as editable objects |
 | New tables and new schemas                                                       | Down migrations, undo and redo, table search                                                |
 
-Anything pgsketch does not model (a partial index, a generated column, a `serial` default) is shown with a lock and left exactly as it is.
+Anything PGSketch does not model (a partial index, a generated column, a `serial` default) is shown with a lock and left exactly as it is.
 
 ## What is next
 
@@ -135,4 +135,4 @@ pnpm dev
 
 ## License
 
-pgsketch is released under the [MIT license](LICENSE). The Geist typeface in the app is bundled under the SIL Open Font License.
+PGSketch is released under the [MIT license](LICENSE). The Geist typeface in the app is bundled under the SIL Open Font License.

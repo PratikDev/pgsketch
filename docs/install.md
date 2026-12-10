@@ -1,8 +1,8 @@
-# Installing pgsketch
+# Installing PGSketch
 
-The quick commands are in the [README](../README.md#install). This page has the rest: installing by hand, removing pgsketch, and where it keeps its files.
+The quick commands are in the [README](../README.md#install). This page has the rest: installing by hand, removing PGSketch, and where it keeps its files.
 
-Every release is on the [releases page](https://github.com/PratikDev/pgsketch/releases), each file with its SHA-256, and [pgsketch.pages.dev/download](https://pgsketch.pages.dev/download/) lists every way to install the latest one. pgsketch needs a desktop session; there is no command-line interface.
+Every release is on the [releases page](https://github.com/PratikDev/pgsketch/releases), each file with its SHA-256, and [pgsketch.pages.dev/download](https://pgsketch.pages.dev/download/) lists every way to install the latest one. PGSketch needs a desktop session; there is no command-line interface.
 
 | File                                | What it is                                   |
 | ----------------------------------- | -------------------------------------------- |
@@ -21,7 +21,7 @@ With Node.js 20 or later, on Linux or Windows x64:
 npx pgsketch@latest
 ```
 
-It downloads the latest release's single-file build (the AppImage on Linux, the portable `.exe` on Windows), checks its SHA-256, keeps it in your cache folder and starts it. Later runs start the cached copy until a new release comes out. Your saved connections and drafts go to the same place as an installed pgsketch's.
+It downloads the latest release's single-file build (the AppImage on Linux, the portable `.exe` on Windows), checks its SHA-256, keeps it in your cache folder and starts it. Later runs start the cached copy until a new release comes out. Your saved connections and drafts go to the same place as an installed PGSketch's.
 
 ## Linux
 

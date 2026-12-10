@@ -1,4 +1,4 @@
-# pgsketch — Build Plan (0.1.0)
+# PGSketch — Build Plan (0.1.0)
 
 Oct 22, 2026 · @Pratik Dev
 
@@ -6,7 +6,7 @@ Oct 22, 2026 · @Pratik Dev
 
 ## Overview
 
-pgsketch is a Linux desktop app that connects to a Postgres database, shows its schema as an editable diagram, and generates the migration SQL for whatever you change on the canvas. The user runs that SQL themselves; pgsketch never applies changes to a database.
+PGSketch is a Linux desktop app that connects to a Postgres database, shows its schema as an editable diagram, and generates the migration SQL for whatever you change on the canvas. The user runs that SQL themselves; PGSketch never applies changes to a database.
 
 The core loop is: connect → introspect → edit on the canvas → see the changes highlighted → generate SQL → optionally validate it with a dry run → copy or save it.
 
@@ -40,7 +40,7 @@ Every decision below is settled for 0.1.0; the rest of this plan builds on them.
 
 | Area | Decision |
 | --- | --- |
-| Name | pgsketch |
+| Name | PGSketch |
 | Platform | Linux; packaged as `.deb` only |
 | Interface | GUI only, no CLI. Single app instance, one database per window |
 | Connection | Optimistic: try to connect with what the user entered and turn failures into clear messages. Supports host/port, connection string, and the local Unix socket (peer auth, user defaulting to the OS username) |
@@ -56,7 +56,7 @@ Every decision below is settled for 0.1.0; the rest of this plan builds on them.
 | Identity | New tables start with an `id bigint GENERATED ALWAYS AS IDENTITY` primary key column. Toggling PK on any other column never changes its type or adds identity. `ALWAYS` vs `BY DEFAULT` is preserved on existing columns. Turning identity on or off for existing columns waits for 0.2 |
 | Coupling rules | Turning PK on also turns NOT NULL on and locks it; turning PK off leaves NOT NULL on. Identity columns are always NOT NULL and can't have a default |
 | Column removal | Removing a column also removes every constraint and index on its table that includes it, and every foreign key on other tables that references it. All are shown as removed and restored together. Read-only ones on the same table are included and listed as destructive; read-only dependents elsewhere block the removal. Table deletion follows the same rule |
-| Read-only rule | Any object with an attribute pgsketch doesn't model is read-only: shown and preserved, never modified or recreated. It's dropped only as a visible consequence of deleting its own table or column, and then listed by name as destructive. If a read-only object elsewhere depends on what's being removed (a view, materialized view, policy, or read-only FK on another table), the removal is blocked. This covers partial, expression and non-B-tree indexes; DESC, INCLUDE, opclasses, storage options and `NULLS NOT DISTINCT` on indexes; deferrable, `NOT VALID`, `NO INHERIT` and `MATCH FULL` constraints; exclusion constraints; generated columns; `nextval(…)` defaults; partitioned tables and partitions. Objects of unmodeled kinds (views, materialized views, foreign tables, sequences, triggers, functions, policies) are kept in a separate `unmodeled` map |
+| Read-only rule | Any object with an attribute PGSketch doesn't model is read-only: shown and preserved, never modified or recreated. It's dropped only as a visible consequence of deleting its own table or column, and then listed by name as destructive. If a read-only object elsewhere depends on what's being removed (a view, materialized view, policy, or read-only FK on another table), the removal is blocked. This covers partial, expression and non-B-tree indexes; DESC, INCLUDE, opclasses, storage options and `NULLS NOT DISTINCT` on indexes; deferrable, `NOT VALID`, `NO INHERIT` and `MATCH FULL` constraints; exclusion constraints; generated columns; `nextval(…)` defaults; partitioned tables and partitions. Objects of unmodeled kinds (views, materialized views, foreign tables, sequences, triggers, functions, policies) are kept in a separate `unmodeled` map |
 | `serial` | Not created. Existing ones are preserved through the read-only rule |
 | Editing | Directly on the canvas: inline cells, badges, anchored popovers, drag-to-relate. No side panel. No column reordering, since Postgres can't reorder existing columns |
 | SQL in the UI | Only for custom default expressions and check constraints |
@@ -79,9 +79,9 @@ Every decision below is settled for 0.1.0; the rest of this plan builds on them.
 
 ## Architecture
 
-pgsketch has three parts: a pure TypeScript core, an Electron main process that owns every side effect, and a React renderer that owns the editor.
+PGSketch has three parts: a pure TypeScript core, an Electron main process that owns every side effect, and a React renderer that owns the editor.
 
-&#91;embedded content: pgsketch architecture · renderer, main process, Postgres, disk\]
+&#91;embedded content: PGSketch architecture · renderer, main process, Postgres, disk\]
 
 The renderer imports `packages/core` and recomputes the diff on every edit, which drives the live highlighting. The main process imports the same core for introspection, fingerprinting, normalization and validation, and is the only part that talks to Postgres or the disk. The two communicate only through typed IPC channels validated with zod.
 
@@ -144,7 +144,7 @@ interface Constraint {
 }
 ```
 
-Read-only is modeled one way per kind of object. Objects of a **modeled kind** (tables, columns, constraints, indexes, enums) live in their normal maps and carry the optional `readOnly` reason when introspection finds an attribute pgsketch doesn't model; an unsupported index is simply an index with a reason. Objects of an **unmodeled kind** live only in the `unmodeled` map, and are shown, linked to what they depend on, and never touched.
+Read-only is modeled one way per kind of object. Objects of a **modeled kind** (tables, columns, constraints, indexes, enums) live in their normal maps and carry the optional `readOnly` reason when introspection finds an attribute PGSketch doesn't model; an unsupported index is simply an index with a reason. Objects of an **unmodeled kind** live only in the `unmodeled` map, and are shown, linked to what they depend on, and never touched.
 
 **Identity.** Objects loaded from the database get IDs derived from Postgres identifiers (`s:<namespace oid>`, `t:<table oid>`, `c:<table oid>:<attnum>`, `k:<constraint oid>`, `i:<index oid>`, `e:<type oid>`). These stay stable for the whole session and across reloads, as long as the object still exists. New objects created in the editor, schemas included, get a random UUID. Because a renamed column keeps its ID, the diff engine knows it's a rename, never a drop plus an add.
 
@@ -187,7 +187,7 @@ Handwritten queries against `pg_catalog`, one per object kind, run inside a sing
 
 Objects owned by extensions (found through `pg_depend` with `deptype = 'e'`) are excluded entirely, so installing an extension never makes its internal tables appear on the canvas.
 
-Classification follows the read-only rule: an object is editable only if every attribute it has is one pgsketch models. A unique B-tree index on plain ascending columns is editable; add a `WHERE` clause, an expression, `DESC`, `INCLUDE`, a non-default opclass or storage option, or `NULLS NOT DISTINCT`, and it becomes read-only. The same applies to constraints and columns. Without this rule, a drop + add of a changed object would silently lose those attributes. Index entries that merely back a PK or unique constraint are folded into that constraint, not shown twice.
+Classification follows the read-only rule: an object is editable only if every attribute it has is one PGSketch models. A unique B-tree index on plain ascending columns is editable; add a `WHERE` clause, an expression, `DESC`, `INCLUDE`, a non-default opclass or storage option, or `NULLS NOT DISTINCT`, and it becomes read-only. The same applies to constraints and columns. Without this rule, a drop + add of a changed object would silently lose those attributes. Index entries that merely back a PK or unique constraint are folded into that constraint, not shown twice.
 
 The model, the cast data and the fingerprint are all read inside the same snapshot transaction, so the fingerprint describes exactly the schema that was loaded. Every connection runs with `search_path = ''`, so `pg_get_expr` and `format_type` always return fully schema-qualified names, identical between the main connection and task connections.
 
@@ -278,7 +278,7 @@ Type changes go through a lookup table with two lists: known-safe widenings (`sm
 - Every object is schema-qualified: `"billing"."invoices"`.
 - Type changes add `USING "col"::newtype` only when the coercion rules find no assignment conversion. Emitting it always would be wrong: an explicit cast to `varchar(n)` truncates over-length values silently, while the assignment cast raises an error.
 - New constraints and indexes are named by `model/naming.ts`, a port of Postgres's `makeObjectName` (the longer of the table and column parts is shortened first until the name fits 63 bytes) and its numbered collision handling, checked against the desired model's namespaces.
-- Header comment: generated by pgsketch, `generatedAt`, `dbName`, operation and risk counts.
+- Header comment: generated by PGSketch, `generatedAt`, `dbName`, operation and risk counts.
 - Each risky statement is preceded by `-- WARNING (<level>): <message>`.
 - All statements are wrapped in `BEGIN;` / `COMMIT;`.
 
@@ -372,7 +372,7 @@ Events from main to renderer: `schema:changed`, `connection:lost`.
 | `3D000` | Database doesn't exist on this server |
 | Server refuses SSL | The server doesn't accept SSL connections; choose `disable` or `prefer` |
 | Certificate errors | The server's certificate couldn't be verified with the given CA file |
-| Server version < 14 | pgsketch needs Postgres 14 or newer (found X) |
+| Server version < 14 | PGSketch needs Postgres 14 or newer (found X) |
 
 ### Session start
 
