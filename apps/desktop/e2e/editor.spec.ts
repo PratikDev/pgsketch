@@ -418,9 +418,6 @@ test('three columns are made with the keyboard alone, and one is deleted from it
 test('a double-click on the empty canvas makes a table at the cursor with its name ready', async () => {
   const { app, window } = await openEditor();
   await zoomUntil(window, false);
-  // the empty spot is looked for once the tables are drawn full size, or a table that grows
-  // into it would take the double-click
-  await expect(window.locator('.react-flow__node-compact')).toHaveCount(0);
   const at = await emptyPoint(window);
   await window.mouse.dblclick(at.x, at.y);
 

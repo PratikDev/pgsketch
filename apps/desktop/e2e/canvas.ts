@@ -19,6 +19,13 @@ export async function zoomUntil(window: Page, compact: boolean) {
     await button.click();
     await window.waitForTimeout(350);
   }
+  // the nodes are redrawn at their new size a moment after the zoom crosses 70%, and a table that
+  // grows over an empty spot found before that would take a double-click meant for the canvas
+  await expect(
+    window.locator(
+      compact ? '.react-flow__node-table' : '.react-flow__node-compact',
+    ),
+  ).toHaveCount(0);
 }
 
 /** Where the canvas has a table, which unlike its place on screen does not depend on the zoom. */
