@@ -2,10 +2,12 @@ name: npm
 
 # stages packages/npx on npm when a GitHub release is published, with npm's trusted publishing
 # (OIDC): no token is stored. The trusted publisher may only stage, so the version goes live once a
-# maintainer approves it with 2FA (`npm stage approve <stage-id>` or on npmjs.com)
+# maintainer approves it with 2FA (`npm stage approve <stage-id>` or on npmjs.com).
+# Run it by hand (workflow_dispatch) to stage a wrapper-only version with no app release
 on:
   release:
     types: [published]
+  workflow_dispatch:
 
 jobs:
   publish:
@@ -25,7 +27,8 @@ jobs:
       # trusted publishing needs npm 11.5.1 or later
       - run: npm install -g npm@latest
       # a release whose tag is not the package's version would publish the wrong number
-      - run: test "v$(node -p "require('./package.json').version")" = "$TAG"
+      - if: github.event_name == 'release'
+        run: test "v$(node -p "require('./package.json').version")" = "$TAG"
         env:
           TAG: ${{ github.event.release.tag_name }}
       - run: node --test
