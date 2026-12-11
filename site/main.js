@@ -1,19 +1,24 @@
 /* global document, navigator, fetch, setTimeout */
 // userAgentData is Chromium-only; Firefox and Safari fall back to the userAgent string.
 const platform = navigator.userAgentData?.platform ?? navigator.userAgent;
-const os = /win/i.test(platform) ? 'windows' : 'linux';
+// null on any other OS: its buttons keep the releases-page fallback.
+const os = /win/i.test(platform)
+  ? 'windows'
+  : /linux/i.test(platform) && !/android/i.test(platform)
+    ? 'linux'
+    : null;
 const files = {
   linux: { name: 'Linux', ext: '.deb' },
   windows: { name: 'Windows', ext: '.exe' },
 };
 const osFor = {
-  primary: os,
+  primary: os ?? 'linux',
   secondary: os === 'windows' ? 'linux' : 'windows',
 };
 
 for (const btn of document.querySelectorAll('[data-download]')) {
   const target = osFor[btn.dataset.download];
-  btn.dataset.os = target;
+  if (os) btn.dataset.os = target;
   const small = document.createElement('small');
   small.textContent = files[target].ext;
   btn.replaceChildren(`Download for ${files[target].name} `, small);
@@ -48,7 +53,11 @@ fetch('https://api.github.com/repos/pratikdev/pgsketch/releases/latest')
     // `_setup.exe`: the release also has the portable `.exe`
     const links = { linux: asset('.deb'), windows: asset('_setup.exe') };
     for (const btn of document.querySelectorAll('[data-os]')) {
-      if (links[btn.dataset.os]) btn.href = links[btn.dataset.os];
+      if (!links[btn.dataset.os]) continue;
+      btn.href = links[btn.dataset.os];
+      // A direct file download stays in this tab; the releases-page fallback opens a new one.
+      btn.removeAttribute('target');
+      btn.removeAttribute('rel');
     }
   })
   .catch(() => {});
