@@ -26,14 +26,8 @@ import { uiStore, useUiStore } from '@/stores/ui';
  * migration creates has a pen and a trash can in its row.
  */
 export function SchemaPicker({ table }: { table: TableView }) {
-  const schemas = useSchemas();
-  const editing = useUiStore((s) => s.editing);
-  const renaming = schemas.some((s) => editing === `${s.id}:name`);
-
   if (table.state.status?.status !== 'added')
     return <span className="text-muted-foreground">{table.schema}.</span>;
-
-  const idle = renaming ? whileRenaming : {};
 
   return (
     <DropdownMenu>
@@ -48,45 +42,53 @@ export function SchemaPicker({ table }: { table: TableView }) {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-44">
-        <DropdownMenuRadioGroup
-          value={table.schemaId}
-          onValueChange={(schemaId) =>
-            showRefusal(
-              schemaStore.getState().setTableSchema(table.id, schemaId),
-            )
-          }
-        >
-          {schemas.map((schema) =>
-            editing === `${schema.id}:name` ? (
-              <SchemaRenameInput key={schema.id} schema={schema} />
-            ) : (
-              <DropdownMenuRadioItem
-                key={schema.id}
-                value={schema.id}
-                {...idle}
-              >
-                {schema.name}
-                <SchemaRowActions schema={schema} />
-              </DropdownMenuRadioItem>
-            ),
-          )}
-        </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          {...idle}
-          // the menu stays open, so the name of the new schema can be typed in its row
-          onSelect={(event) => {
-            event.preventDefault();
-            const schemaId = schemaStore.getState().addSchema();
-            showRefusal(
-              schemaStore.getState().setTableSchema(table.id, schemaId),
-            );
-            uiStore.getState().startEditing(`${schemaId}:name`);
-          }}
-        >
-          New schema…
-        </DropdownMenuItem>
+        <SchemaMenu table={table} />
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** What is in the menu, which is only there while it is open. */
+function SchemaMenu({ table }: { table: TableView }) {
+  const schemas = useSchemas();
+  const editing = useUiStore((s) => s.editing);
+  const renaming = schemas.some((s) => editing === `${s.id}:name`);
+  const idle = renaming ? whileRenaming : {};
+
+  return (
+    <>
+      <DropdownMenuRadioGroup
+        value={table.schemaId}
+        onValueChange={(schemaId) =>
+          showRefusal(schemaStore.getState().setTableSchema(table.id, schemaId))
+        }
+      >
+        {schemas.map((schema) =>
+          editing === `${schema.id}:name` ? (
+            <SchemaRenameInput key={schema.id} schema={schema} />
+          ) : (
+            <DropdownMenuRadioItem key={schema.id} value={schema.id} {...idle}>
+              {schema.name}
+              <SchemaRowActions schema={schema} />
+            </DropdownMenuRadioItem>
+          ),
+        )}
+      </DropdownMenuRadioGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        {...idle}
+        // the menu stays open, so the name of the new schema can be typed in its row
+        onSelect={(event) => {
+          event.preventDefault();
+          const schemaId = schemaStore.getState().addSchema();
+          showRefusal(
+            schemaStore.getState().setTableSchema(table.id, schemaId),
+          );
+          uiStore.getState().startEditing(`${schemaId}:name`);
+        }}
+      >
+        New schema…
+      </DropdownMenuItem>
+    </>
   );
 }
