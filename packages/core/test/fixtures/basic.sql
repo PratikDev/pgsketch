@@ -1,6 +1,7 @@
 -- Two schemas, a cross-schema FK, an enum and a view, plus the things introspection treats
 -- specially: both identity kinds, a serial column, a composite key, a self-referencing FK,
 -- a check, a partial (read-only) index and comments.
+-- The README and the download page load this file by its URL on main: keep its path.
 CREATE SCHEMA billing;
 
 CREATE TYPE public.user_status AS ENUM ('active', 'banned');

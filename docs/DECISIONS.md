@@ -1407,3 +1407,16 @@ A landing page where people download the `.deb` or the `.exe`.
 `packages/npx` went to 0.1.2 on its own, with no app release, to put its new keywords and author on npmjs.com (published versions can't change). `npm.yml` gained a `workflow_dispatch` trigger for this: run by hand from `main`, it skips the release-tag check and stages the package as usual, still needing a maintainer's 2FA approval.
 
 **Rationale:** the app version only moves for app changes, and the manual run keeps trusted publishing, provenance and the approval step, where a local `npm publish` would need a token and lose provenance. The wrapper downloads the latest GitHub release whatever its own version, so its number no longer has to match the app's. When the next app release's tag equals a wrapper version already on npm, its stage step fails harmlessly; bump the wrapper past it or skip that publish.
+
+## A sample database for people who installed PGSketch
+
+**Date & time:** 2026-12-15 09:15
+
+The README and the download page have a "Try with a sample database" block: one `docker run` line and the connection values.
+
+- **It loads `packages/core/test/fixtures/basic.sql` from GitHub**, the schema in the README's pictures, so there is no second copy to keep in step. The file's path on `main` is now public, which a comment in it says.
+- **`postgres:16-alpine`, not `postgres:16`,** because it has a `wget` that can fetch the file inside the container. The line then needs nothing but Docker and is the same in bash, PowerShell and cmd.
+- **Port 5433, on 127.0.0.1 only.** 5432 is often taken by the Postgres a developer already runs, and the password is public.
+- **In the foreground with `--rm`,** so a failed download is visible and Ctrl+C removes everything.
+
+**Rationale:** people who install PGSketch should not have to try it on a work database first.

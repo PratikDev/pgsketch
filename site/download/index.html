@@ -135,6 +135,59 @@
         </div>
       </section>
 
+      <section class="platform">
+        <h2>Try with a sample database</h2>
+        <p class="note">
+          No need to start with a real one. With Docker running, this starts a
+          throwaway Postgres with a few sample tables. Ctrl+C stops it and
+          deletes it with its data.
+        </p>
+        <div class="commands">
+          <span class="label">Start it (any terminal)</span>
+          <div class="oneliner">
+            <code
+              ><i>$</i>
+              <span data-command
+                >docker run --rm -e POSTGRES_PASSWORD=test -e
+                POSTGRES_DB=pgsketch -p 127.0.0.1:5433:5432 postgres:16-alpine
+                sh -c "wget -O /docker-entrypoint-initdb.d/sample.sql
+                https://raw.githubusercontent.com/PratikDev/pgsketch/main/packages/core/test/fixtures/basic.sql
+                &amp;&amp; exec docker-entrypoint.sh postgres"</span
+              ></code
+            >
+            <button
+              type="button"
+              data-copy
+              aria-label="Copy the sample database command"
+            >
+              <img src="../assets/copy.svg" alt="" width="14" height="14" />
+            </button>
+          </div>
+          <span class="label"
+            >When it is ready to accept connections, paste this under Connection
+            string in PGSketch</span
+          >
+          <div class="oneliner">
+            <code
+              ><span data-command
+                >postgresql://postgres:test@localhost:5433/pgsketch</span
+              ></code
+            >
+            <button
+              type="button"
+              data-copy
+              aria-label="Copy the sample connection string"
+            >
+              <img src="../assets/copy.svg" alt="" width="14" height="14" />
+            </button>
+          </div>
+        </div>
+        <p class="note">
+          Or fill in the fields: host <b>localhost</b>, port <b>5433</b>, user
+          <b>postgres</b>, password <b>test</b>, database <b>pgsketch</b>.
+        </p>
+      </section>
+
       <p class="note center">
         Every build, each with its SHA-256, is on the
         <a

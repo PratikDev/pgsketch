@@ -30,7 +30,7 @@ for (const btn of document.querySelectorAll('[data-copy]')) {
     const icon = btn.querySelector('img');
     const command = btn.closest('.oneliner').querySelector('[data-command]');
     navigator.clipboard
-      .writeText(command.textContent)
+      .writeText(command.innerText)
       .then(() => {
         icon.src = icon.src.replace('copy.svg', 'check.svg');
         setTimeout(

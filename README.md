@@ -34,6 +34,22 @@ Each release also has a `.deb`, a Windows `_setup.exe`, a portable Windows `.exe
 
 Postgres 14 to 18 are supported and tested.
 
+## Try with a sample database
+
+No need to start with a real one. With Docker running, this starts a throwaway Postgres holding the small schema from the pictures below:
+
+```sh
+docker run --rm -e POSTGRES_PASSWORD=test -e POSTGRES_DB=pgsketch -p 127.0.0.1:5433:5432 postgres:16-alpine sh -c "wget -O /docker-entrypoint-initdb.d/sample.sql https://raw.githubusercontent.com/PratikDev/pgsketch/main/packages/core/test/fixtures/basic.sql && exec docker-entrypoint.sh postgres"
+```
+
+When it says `database system is ready to accept connections`, open PGSketch, choose **Connection string** and paste:
+
+```text
+postgresql://postgres:test@localhost:5433/pgsketch
+```
+
+Or fill in the fields: host `localhost`, port `5433`, user `postgres`, password `test`, database `pgsketch`. Ctrl+C in the terminal stops the server and deletes it with its data.
+
 ## Why it exists
 
 A column rename is one line of SQL, and it still goes wrong. Bigger changes (a type change that needs a `USING`, a foreign key that has to come off before a column can go) are easy to order wrongly. PGSketch diffs what you drew against what the database looks like now, orders the statements so every dependency exists when it runs, and warns above each one that can lose data, fail on real rows, or break your code. There is no project file and no migration history table: the database is the source of truth, and the SQL is yours.
