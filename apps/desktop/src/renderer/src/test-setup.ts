@@ -11,6 +11,16 @@ globalThis.DOMMatrixReadOnly ??= class {
   }
 } as unknown as typeof DOMMatrixReadOnly;
 
+// jsdom gives everything a size of 0, and React Flow draws only the tables that are on the screen,
+// so the canvas gets one that is large enough for any test's tables
+for (const side of ['offsetWidth', 'offsetHeight'] as const)
+  Object.defineProperty(HTMLElement.prototype, side, {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.classList.contains('react-flow__renderer') ? 10_000 : 0;
+    },
+  });
+
 // jsdom lacks what Radix's Select needs to render and open
 globalThis.ResizeObserver ??= class {
   observe(): void {}

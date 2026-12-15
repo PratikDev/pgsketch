@@ -32,13 +32,15 @@ import {
   type CompactNodeType,
 } from './CompactNode';
 import { connectColumns, columnOfHandle } from './connect';
-import { foreignKeyEdges, foreignKeyStubs, type StubNodeType } from './edges';
+import { foreignKeyEdges, foreignKeyStubs } from './edges';
 import { FkEdge, FkMarkers } from './FkEdge';
 import { tableViews, unionOf } from './model-view';
 import { createTableAt } from './new-table';
+import type { CanvasNode } from './node-geometry';
 import { StubNode } from './StubNode';
 import { TableNode, type TableNodeType } from './TableNode';
 import { useAutoLayout } from './use-auto-layout';
+import { tableOfEdit, useStableNodes } from './use-stable-nodes';
 
 // outside the component: React Flow wants the same object on every render
 const nodeTypes = { table: TableNode, compact: CompactNode, stub: StubNode };
@@ -116,28 +118,32 @@ function CanvasContent() {
       ),
     [views, model, hiddenSchemas, positions, compact],
   );
-  const { nodes, edges } = useMemo(() => {
+  const drawn = useMemo(() => {
     const visible = new Set(tableNodes.map((n) => n.id));
     const placed = Object.fromEntries(
       tableNodes.map((n) => [n.id, n.position]),
     );
     const stubs = foreignKeyStubs(model, placed, visible);
     return {
-      nodes: [...tableNodes, ...stubs.nodes] as (
-        TableNodeType | CompactNodeType | StubNodeType
-      )[],
+      nodes: [...tableNodes, ...stubs.nodes] as CanvasNode[],
       edges: [
         ...foreignKeyEdges(model, positions, visible, removedKeys),
         ...stubs.edges,
       ],
     };
   }, [tableNodes, model, positions, removedKeys]);
+  const editedTable = useUiStore((s) => tableOfEdit(model, s.editing));
+  const { nodes, onMeasured } = useStableNodes(drawn.nodes, editedTable);
   // a dragged table tells the layout store where it is, which saves it a moment later
-  const onNodesChange = useCallback((changes: NodeChange[]) => {
-    for (const change of changes)
-      if (change.type === 'position' && change.position)
-        layoutStore.getState().move(change.id, change.position);
-  }, []);
+  const onNodesChange = useCallback(
+    (changes: NodeChange[]) => {
+      onMeasured(changes);
+      for (const change of changes)
+        if (change.type === 'position' && change.position)
+          layoutStore.getState().move(change.id, change.position);
+    },
+    [onMeasured],
+  );
   // a table seen from far away is zoomed to before anything is done with it
   const onNodeClick = useCallback<NodeMouseHandler>(
     (_, node) => {
@@ -184,7 +190,7 @@ function CanvasContent() {
     <div data-layout={status} className="h-full w-full">
       <ReactFlow
         nodes={nodes}
-        edges={edges}
+        edges={drawn.edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         // a line from any handle to any other: which side or end it starts at is worked out afterwards
