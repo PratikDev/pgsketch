@@ -2,7 +2,13 @@
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { assetSuffix, cacheDir, findAsset, releaseUrl } from './release.js';
+import {
+  assetSuffix,
+  cacheDir,
+  findAsset,
+  releaseError,
+  releaseUrl,
+} from './release.js';
 
 const sha = 'a'.repeat(64);
 const asset = (/** @type {string} */ name, digest = `sha256:${sha}`) => ({
@@ -24,6 +30,14 @@ test('reads the latest release or a pinned one', () => {
   assert.equal(releaseUrl(''), `${api}/latest`);
   assert.equal(releaseUrl('0.1.2'), `${api}/tags/v0.1.2`);
   assert.equal(releaseUrl('v0.1.2'), `${api}/tags/v0.1.2`);
+});
+
+test('says so when the pinned version does not exist', () => {
+  const vague = 'could not read the release from GitHub.';
+  assert.match(releaseError(404, '9.9.9'), /there is no release 9\.9\.9/);
+  assert.equal(releaseError(404, undefined), vague);
+  assert.equal(releaseError(403, '9.9.9'), vague);
+  assert.equal(releaseError(undefined, '9.9.9'), vague);
 });
 
 test('finds the asset only with a SHA-256 digest', () => {

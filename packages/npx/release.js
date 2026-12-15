@@ -28,6 +28,17 @@ export function releaseUrl(version) {
 }
 
 /**
+ * Why the release could not be read.
+ * @param {number | undefined} status  GitHub's answer; undefined when it could not be reached
+ * @param {string | undefined} version  `PGSKETCH_VERSION`
+ */
+export function releaseError(status, version) {
+  return version && status === 404
+    ? `there is no release ${version} (from PGSKETCH_VERSION).`
+    : 'could not read the release from GitHub.';
+}
+
+/**
  * @param {{ assets: Asset[] }} release
  * @param {string} suffix
  * @returns {Download | undefined}

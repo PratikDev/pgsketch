@@ -9,7 +9,13 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-import { assetSuffix, cacheDir, findAsset, releaseUrl } from './release.js';
+import {
+  assetSuffix,
+  cacheDir,
+  findAsset,
+  releaseError,
+  releaseUrl,
+} from './release.js';
 
 /**
  * @param {string} message
@@ -77,10 +83,11 @@ async function main() {
       `there is no build for ${process.platform} ${process.arch}; only Linux and Windows x64.`,
     );
   }
-  const res = await fetch(releaseUrl(process.env.PGSKETCH_VERSION), {
+  const version = process.env.PGSKETCH_VERSION;
+  const res = await fetch(releaseUrl(version), {
     headers: { accept: 'application/vnd.github+json' },
   }).catch(() => undefined);
-  if (!res?.ok) fail('could not read the release from GitHub.');
+  if (!res?.ok) fail(releaseError(res?.status, version));
   // GitHub's response; a missing `assets` throws and is reported by the catch below
   const release = /** @type {{ assets: import('./release.js').Asset[] }} */ (
     await res.json()
