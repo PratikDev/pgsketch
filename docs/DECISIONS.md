@@ -1420,3 +1420,14 @@ The README and the download page have a "Try with a sample database" block: one 
 - **In the foreground with `--rm`,** so a failed download is visible and Ctrl+C removes everything.
 
 **Rationale:** people who install PGSketch should not have to try it on a work database first.
+
+## Looking up what belongs to a table
+
+**Date & time:** 2026-12-15 23:41
+
+Whatever goes over every table or foreign key groups the columns, constraints and indexes by table once (`groupedBy`, `byTable` and `columnsByTable` in `packages/core/src/model/lookup.ts`) and looks them up, instead of filtering all of them again for each one. The diff, the validation, the table views, the stubs and the check that changes were applied use it.
+
+- **The lookups are made where they are used, not kept with the model.** Making one takes a millisecond or so, and a kept one would have to follow every edit.
+- **What is in a default popover and a schema menu is a component of its own,** so it is only there while it is open. Every column and table has one, and each used to look through the schema on every edit.
+
+**Rationale:** the old way took time that grows with the square of the schema: about 3 seconds for each edit with 500 tables.
