@@ -4,6 +4,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   ConnectionMode,
+  getNodesBounds,
   useReactFlow,
   useStore,
   type Connection,
@@ -36,10 +37,10 @@ import { foreignKeyEdges, foreignKeyStubs } from './edges';
 import { FkEdge, FkMarkers } from './FkEdge';
 import { tableViews, unionOf } from './model-view';
 import { createTableAt } from './new-table';
-import type { CanvasNode } from './node-geometry';
+import { sizeOf, type CanvasNode } from './node-geometry';
 import { StubNode } from './StubNode';
 import { TableNode, type TableNodeType } from './TableNode';
-import { useAutoLayout } from './use-auto-layout';
+import { useAutoLayout, type LayoutStatus } from './use-auto-layout';
 import { tableOfEdit, useStableNodes } from './use-stable-nodes';
 
 // outside the component: React Flow wants the same object on every render
@@ -52,13 +53,34 @@ const gridPosition = (index: number) => ({
   y: Math.floor(index / 3) * 340,
 });
 
-/** Fits the view to the tables when the layout first places them, and when asked to. */
-function FitWhenLaidOut({ laidOut }: { laidOut: boolean }) {
-  const { fitView } = useReactFlow();
+/**
+ * Fits the view to the tables when the layout first places them, and when asked to. `onSettled` is
+ * called once the first fit is made, or the layout has failed and left them where they are. The
+ * tables are still compact then, so it leaves room for the size they have when drawn in full.
+ */
+function FitWhenLaidOut({
+  status,
+  onSettled,
+}: {
+  status: LayoutStatus;
+  onSettled: () => void;
+}) {
+  const { fitView, fitBounds, getNodes } = useReactFlow<CanvasNode>();
   const requests = useUiStore((s) => s.fitRequests);
   useEffect(() => {
-    if (laidOut) void fitView();
-  }, [laidOut, fitView]);
+    if (status === 'pending') return;
+    // a frame later, when React Flow knows how large the canvas is and has the new places
+    const frame = requestAnimationFrame(() => {
+      const nodes = getNodes().map((node) =>
+        node.type === 'compact'
+          ? { ...node, measured: sizeOf({ ...node, type: 'table' }) }
+          : node,
+      );
+      if (nodes.length > 0) void fitBounds(getNodesBounds(nodes));
+      onSettled();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [status, getNodes, fitBounds, onSettled]);
   // after the tables were arranged anew; a moment later, for React Flow to have the new places
   useEffect(() => {
     if (requests === 0) return;
@@ -80,7 +102,7 @@ export function Canvas() {
 function CanvasContent() {
   const { fitView, screenToFlowPosition } = useReactFlow();
   // true or false, so the canvas redraws when the tables change form, not while zooming
-  const compact = useStore((s) => isCompactZoom(s.transform[2]));
+  const farAway = useStore((s) => isCompactZoom(s.transform[2]));
   const baseline = useSchemaStore((s) => s.baseline);
   const desired = useSchemaStore((s) => s.desired);
   const model = useMemo(() => unionOf(baseline, desired), [baseline, desired]);
@@ -90,6 +112,11 @@ function CanvasContent() {
     [model, statuses, errors, named],
   );
   const status = useAutoLayout(model, views);
+  // Until the view is fitted the zoom says nothing, and drawing every table in full takes long. With
+  // no tables there is nothing to fit, nor to wait for.
+  const [settled, setSettled] = useState(views.length === 0);
+  const onSettled = useCallback(() => setSettled(true), []);
+  const compact = farAway || !settled;
   const positions = useLayoutStore((s) => s.positions);
   const removedKeys = useMemo(
     () =>
@@ -179,12 +206,12 @@ function CanvasContent() {
   const onDoubleClick = useCallback(
     (event: MouseEvent<HTMLDivElement>) => {
       const target = event.target as HTMLElement;
-      if (compact || !target.classList.contains('react-flow__pane')) return;
+      if (farAway || !target.classList.contains('react-flow__pane')) return;
       createTableAt(
         screenToFlowPosition({ x: event.clientX, y: event.clientY }),
       );
     },
-    [compact, screenToFlowPosition],
+    [farAway, screenToFlowPosition],
   );
   return (
     <div data-layout={status} className="h-full w-full">
@@ -214,7 +241,7 @@ function CanvasContent() {
       >
         <FkMarkers />
         <FkPopover anchor={fkAnchor} />
-        <FitWhenLaidOut laidOut={status === 'ready'} />
+        <FitWhenLaidOut status={status} onSettled={onSettled} />
         <Background />
         <Controls showInteractive={false} />
       </ReactFlow>
