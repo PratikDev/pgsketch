@@ -1420,3 +1420,15 @@ The README and the download page have a "Try with a sample database" block: one 
 - **In the foreground with `--rm`,** so a failed download is visible and Ctrl+C removes everything.
 
 **Rationale:** people who install PGSketch should not have to try it on a work database first.
+
+## Drawing only what changed on the canvas
+
+**Date & time:** 2026-12-15 21:08
+
+Three changes to how the canvas gives its tables to React Flow (`use-stable-nodes.ts`, `node-geometry.ts`).
+
+- **A table that did not change keeps its node object, and every node carries its size and line ends.** React Flow hides and measures a node again when it gets a new object without a size, which happened to every table on each step of a drag. The sizes and ends are worked out from the fixed row heights, so a table that has never been drawn has them too. The constants in `autoLayout.ts` must keep matching the CSS.
+- **Only the tables on the screen are drawn** (`onlyRenderVisibleElements`), and the one being edited, so moving the canvas does not lose what is being typed. It is marked as `dragging`, the one thing React Flow always draws. An opened footer closes when its table leaves the screen.
+- **Tables are compact until the first fit.** The zoom is 1 before it, so a large schema was drawn in full and then at once again as compact.
+
+**Rationale:** with 50 tables, one step of a drag took about 1.3 seconds, and opening 200 took about 13. Both are now well under a second.
