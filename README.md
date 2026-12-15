@@ -131,13 +131,6 @@ The details behind every step (SSL modes, statement ordering, what each warning 
 
 Anything PGSketch does not model (a partial index, a generated column, a `serial` default) is shown with a lock and left exactly as it is.
 
-## What is next
-
-- **0.2:** enums, renaming and dropping schemas, moving tables between schemas, identity on existing columns, undo and redo, table search, impact numbers in the warnings, and rebasing unsaved edits onto unrelated outside changes.
-- **0.3:** views and sequences as editable objects, partial and expression indexes, SSH tunnels.
-- **0.4:** several databases per window, and export of the schema as an image or documentation.
-- **Later:** a CLI built from `packages/core` to catch drift in CI, down migrations, and more platforms (macOS, Windows on ARM).
-
 ## Contributing
 
 You need Node 24, pnpm, and Docker for the database tests.
