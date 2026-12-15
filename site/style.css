@@ -8,6 +8,7 @@
   --muted: oklch(0.97 0 0);
   --muted-foreground: oklch(0.556 0 0);
   --added: oklch(0.627 0.194 149.2);
+  --modified: oklch(0.769 0.188 70.1);
   --border: oklch(0.922 0 0);
   /* the app's dark muted text and border, for the terminal card */
   --term-dim: oklch(0.708 0 0);
@@ -302,6 +303,23 @@ h1,
   height: auto;
 }
 
+/* the generated migration, under the hero screenshot */
+.sql {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  max-width: 60rem;
+  margin: 7rem auto 0;
+  text-align: center;
+}
+
+.sql .term {
+  width: 100%;
+  margin-top: 1rem;
+  text-align: left;
+}
+
 /* one row per feature, the GIF alternating sides */
 .feature {
   display: grid;
@@ -455,6 +473,11 @@ h2 {
 .term u {
   color: var(--term-dim);
   text-decoration: none;
+}
+
+.term mark {
+  background: none;
+  color: var(--modified);
 }
 
 .caret {
