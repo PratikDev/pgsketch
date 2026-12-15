@@ -2,12 +2,12 @@ import { assignNames, diff } from '@pgsketch/core';
 import { describe, expect, test } from 'vitest';
 import { statusMapOf } from './status';
 import { fixtureModel } from '@/test-model';
-import { footerOf } from './footer-view';
+import { footersOf } from './footer-view';
 import { tableViews } from './model-view';
 
-describe('footerOf', () => {
+describe('footersOf', () => {
   // t:20 is billing.invoices
-  const invoices = footerOf(fixtureModel, 't:20');
+  const invoices = footersOf(fixtureModel)('t:20');
 
   test('lists the indexes of the table by name, with their columns in order', () => {
     expect(invoices.indexes.map((i) => [i.name, i.columns, i.unique])).toEqual([
@@ -36,7 +36,7 @@ describe('footerOf', () => {
       ['invoices_total_check', 'check', '(total >= 0)'],
     ]);
     expect(invoices.constraints[0]!.state.readOnly).toBe('exclusion');
-    expect(footerOf(fixtureModel, 't:10').constraints).toEqual([]);
+    expect(footersOf(fixtureModel)('t:10').constraints).toEqual([]);
   });
 
   test('lists what depends on the table and is not edited, without the sequences behind its columns', () => {
@@ -53,11 +53,11 @@ describe('footerOf', () => {
       tableIds: ['t:20'],
       columnIds: ['c:20:1'],
     };
-    expect(footerOf(model, 't:20').unmodeled).toHaveLength(1);
+    expect(footersOf(model)('t:20').unmodeled).toHaveLength(1);
   });
 
   test('a table with none of it has an empty footer', () => {
-    expect(footerOf(fixtureModel, 't:10')).toEqual({
+    expect(footersOf(fixtureModel)('t:10')).toEqual({
       indexes: [],
       constraints: [],
       unmodeled: [],
@@ -81,9 +81,10 @@ describe('footerOf', () => {
       errors: [],
       named,
     };
-    const added = footerOf(desired, 't:20', sources).indexes.find(
-      (i) => i.id === 'n:1',
-    )!;
+    const added = footersOf(
+      desired,
+      sources,
+    )('t:20').indexes.find((i) => i.id === 'n:1')!;
     expect(added.name).toBe('invoices_user_id_total_idx');
     expect(added.state.status?.status).toBe('added');
   });

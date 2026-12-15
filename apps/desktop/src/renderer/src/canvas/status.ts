@@ -36,6 +36,7 @@ export type StatusMap = Record<Id, ObjectStatus>;
 export function statusMapOf(ops: ChangeOp[], baseline: SchemaModel): StatusMap {
   const added = new Set<Id>();
   const removed = new Set<Id>();
+  const droppedTables = new Set<Id>();
   const modified = new Map<Id, OldValues>();
   const modify = (id: Id, old: OldValues) =>
     modified.set(id, { ...modified.get(id), ...old });
@@ -66,14 +67,8 @@ export function statusMapOf(ops: ChangeOp[], baseline: SchemaModel): StatusMap {
         if (op.pk) added.add(op.pk.id);
         break;
       case 'dropTable':
-        // what goes with a table has no operation of its own
         removed.add(op.table.id);
-        for (const c of Object.values(baseline.columns))
-          if (c.tableId === op.table.id) removed.add(c.id);
-        for (const k of Object.values(baseline.constraints))
-          if (k.tableId === op.table.id) removed.add(k.id);
-        for (const i of Object.values(baseline.indexes))
-          if (i.tableId === op.table.id) removed.add(i.id);
+        droppedTables.add(op.table.id);
         break;
       case 'renameTable':
         modify(op.tableId, { name: op.from });
@@ -134,6 +129,16 @@ export function statusMapOf(ops: ChangeOp[], baseline: SchemaModel): StatusMap {
       }
     }
   }
+
+  // what goes with a table has no operation of its own
+  if (droppedTables.size > 0)
+    for (const objects of [
+      baseline.columns,
+      baseline.constraints,
+      baseline.indexes,
+    ])
+      for (const o of Object.values(objects))
+        if (droppedTables.has(o.tableId)) removed.add(o.id);
 
   for (const kind of ['primaryKey', 'unique'] as const) {
     const [dropped, made] = inKey[kind];

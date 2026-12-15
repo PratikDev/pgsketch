@@ -1,11 +1,13 @@
-import type {
-  Column,
-  Constraint,
-  Id,
-  PgType,
-  SchemaModel,
+import {
+  columnsByTable,
+  groupedBy,
+  type Column,
+  type Constraint,
+  type Id,
+  type PgType,
+  type SchemaModel,
 } from '@pgsketch/core';
-import { footerOf, type FooterView } from './footer-view';
+import { footersOf, type FooterView } from './footer-view';
 import { stateOf, type ObjectState, type StateSources } from './object-state';
 
 /**
@@ -94,9 +96,14 @@ export function tableViews(
       .filter((c) => c.kind === 'unique' && c.columnIds.length === 1)
       .flatMap((c) => c.columnIds),
   );
-  const foreignKeys = constraints.filter(
-    (c): c is Extract<Constraint, { kind: 'fk' }> => c.kind === 'fk',
+  const foreignKeysOf = groupedBy(
+    constraints.filter(
+      (c): c is Extract<Constraint, { kind: 'fk' }> => c.kind === 'fk',
+    ),
+    (fk) => fk.columnIds,
   );
+  const columnsOf = columnsByTable(model);
+  const footerOf = footersOf(model, sources);
 
   const columnView = (column: Column, schemaId: Id): ColumnView => ({
     id: column.id,
@@ -109,9 +116,8 @@ export function tableViews(
     identity: column.identity !== null,
     unique: uniqueColumns.has(column.id),
     default: column.default?.expression ?? null,
-    references: foreignKeys.flatMap((fk) => {
-      const i = fk.columnIds.indexOf(column.id);
-      const target = i < 0 ? undefined : fk.refColumnIds[i];
+    references: foreignKeysOf(column.id).flatMap((fk) => {
+      const target = fk.refColumnIds[fk.columnIds.indexOf(column.id)];
       return target === undefined ? [] : [targetOf(model, schemaId, target)];
     }),
     comment: column.comment,
@@ -120,7 +126,7 @@ export function tableViews(
 
   return Object.values(model.tables)
     .map((table) => {
-      const footer = footerOf(model, table.id, sources);
+      const footer = footerOf(table.id);
       // an error on one of its indexes or constraints is an error on the table, which the footer then points at
       const own = stateOf(table.id, table.readOnly, sources);
       const inside = [...footer.indexes, ...footer.constraints].find(
@@ -134,10 +140,7 @@ export function tableViews(
         comment: table.comment,
         footer,
         state: { ...own, error: own.error ?? inside?.state.error ?? null },
-        columns: Object.values(model.columns)
-          .filter((c) => c.tableId === table.id)
-          .sort((a, b) => a.position - b.position)
-          .map((c) => columnView(c, table.schemaId)),
+        columns: columnsOf(table.id).map((c) => columnView(c, table.schemaId)),
       };
     })
     .sort((a, b) =>

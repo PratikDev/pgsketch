@@ -1,5 +1,10 @@
 import type { Edge, Node } from '@xyflow/react';
-import type { Constraint, Id, SchemaModel } from '@pgsketch/core';
+import {
+  columnsByTable,
+  type Constraint,
+  type Id,
+  type SchemaModel,
+} from '@pgsketch/core';
 import {
   HEADER_HEIGHT,
   NODE_WIDTH,
@@ -110,6 +115,8 @@ export function foreignKeyStubs(
 ): { nodes: StubNodeType[]; edges: FkEdgeType[] } {
   const nodes: StubNodeType[] = [];
   const edges: FkEdgeType[] = [];
+  // made for the first stub: most of the time there is none, and this runs on each step of a drag
+  let columnsOf: ReturnType<typeof columnsByTable> | undefined;
   for (const constraint of Object.values(model.constraints)) {
     const ends = endsOf(model, constraint);
     if (
@@ -120,10 +127,8 @@ export function foreignKeyStubs(
       continue;
     const { key, from } = ends;
     const target = model.tables[key.refTableId]!;
-    const row = Object.values(model.columns)
-      .filter((c) => c.tableId === key.tableId)
-      .sort((a, b) => a.position - b.position)
-      .findIndex((c) => c.id === from);
+    columnsOf ??= columnsByTable(model);
+    const row = columnsOf(key.tableId).findIndex((c) => c.id === from);
     const table = placed[key.tableId] ?? { x: 0, y: 0 };
     const id = `stub:${key.id}`;
     nodes.push({
