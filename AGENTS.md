@@ -54,7 +54,11 @@ Keep commits atomic:
 - Never change any file content before committing.
 - PRs should explain user-visible impact, list schema or config changes, and link related issues. It also should include a short summary, validation steps, and linked issues when relevant. Note any schema, environment, or migration impact explicitly.
 - Do not commit any changes unless you're asked to. Do not push unless you're asked to.
-- Commit directly to `main`. Do not create a new branch for commits unless explicitly asked to.
+- Give each feature or fix its own short-lived branch, created from an up-to-date `main` and named by type, for example `feat/undo`, `fix/fk-popover` or `perf/canvas`. Never mix unrelated work in one branch.
+- Merge a branch into `main` as soon as it is finished and CI is green on it, then delete it. Like commits and pushes, merge only when asked to.
+- Small docs and site fixes may be committed directly to `main`.
+- The site deploys on every push to `main`. Keep site changes about an unreleased feature off `main` until that feature is released.
+- Releases are made by tagging `main` (`v<version>`). There are no release branches.
 - Pull request comments should always be in casual tone, never include unnecessary descriptions or details, and should be include proper file references.
 
 ## Security & Configuration Tips
