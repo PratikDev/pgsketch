@@ -1,3 +1,4 @@
+import { columnsByTable } from '../model/lookup';
 import type { SchemaModel } from '../model/types';
 import { renderPgType } from '../sql/pgtype';
 
@@ -23,15 +24,14 @@ function factsOf(model: SchemaModel): Facts {
   };
   const columnNames = (ids: string[]) =>
     ids.map((id) => model.columns[id]?.name ?? id);
+  const columnsOf = columnsByTable(model);
 
   for (const s of Object.values(model.schemas))
     facts.set(`schema ${named(s.name)}`, true);
   for (const e of Object.values(model.enums))
     facts.set(`enum ${named(schema(e.schemaId), e.name)}`, e.labels);
   for (const t of Object.values(model.tables)) {
-    const columns = Object.values(model.columns)
-      .filter((c) => c.tableId === t.id)
-      .sort((a, b) => a.position - b.position);
+    const columns = columnsOf(t.id);
     const name = tableName(t.id);
     facts.set(`table ${name}`, { comment: t.comment, readOnly: t.readOnly });
     facts.set(

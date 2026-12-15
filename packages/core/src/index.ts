@@ -1,6 +1,7 @@
 export type * from './model/types';
 export type { ValidationCode, ValidationError } from './model/errors';
 export { validateModel } from './model/validate';
+export { byTable, columnsByTable, groupedBy } from './model/lookup';
 export { assignNames } from './model/naming';
 export { fingerprint } from './fingerprint/fingerprint';
 export { introspectCasts } from './introspect/casts';

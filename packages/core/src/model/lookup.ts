@@ -1,23 +1,38 @@
-import type {
-  Column,
-  Constraint,
-  Id,
-  SchemaModel,
-  UnmodeledKind,
-} from './types';
+import type { Column, Id, SchemaModel, UnmodeledKind } from './types';
 
-/** A table's columns in table order. */
-export const columnsOf = (model: SchemaModel, tableId: Id): Column[] =>
-  Object.values(model.columns)
-    .filter((c) => c.tableId === tableId)
-    .sort((a, b) => a.position - b.position);
+/**
+ * Looks up the objects that belong to an id, in the order they are given. Whatever asks this for
+ * every table makes the lookup once: going over all the objects again for each table takes time
+ * that grows with the square of the schema.
+ */
+export function groupedBy<T>(
+  objects: T[],
+  idsOf: (object: T) => Id[],
+): (id: Id) => T[] {
+  const groups = new Map<Id, T[]>();
+  for (const object of objects) {
+    for (const id of new Set(idsOf(object))) {
+      const group = groups.get(id);
+      if (group) group.push(object);
+      else groups.set(id, [object]);
+    }
+  }
+  return (id) => groups.get(id) ?? [];
+}
 
-export const primaryKeyOf = (
+/** The constraints or indexes of each table. */
+export const byTable = <T extends { tableId: Id }>(
+  objects: Record<Id, T>,
+): ((tableId: Id) => T[]) =>
+  groupedBy(Object.values(objects), (o) => [o.tableId]);
+
+/** The columns of each table, in table order. */
+export const columnsByTable = (
   model: SchemaModel,
-  tableId: Id,
-): Constraint | undefined =>
-  Object.values(model.constraints).find(
-    (c) => c.tableId === tableId && c.kind === 'pk',
+): ((tableId: Id) => Column[]) =>
+  groupedBy(
+    Object.values(model.columns).sort((a, b) => a.position - b.position),
+    (c) => [c.tableId],
   );
 
 /** Two lists of ids that are equal, in the same order. */

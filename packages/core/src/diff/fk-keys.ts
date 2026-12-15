@@ -1,5 +1,5 @@
-import { sameSet } from '../model/lookup';
-import type { Constraint, SchemaModel } from '../model/types';
+import { byTable, sameSet } from '../model/lookup';
+import type { Constraint, Index, SchemaModel } from '../model/types';
 import { sameConstraintDefinition } from './constraints';
 import { needsRebuild } from './fk-type-changes';
 import { sameIndexDefinition } from './indexes';
@@ -7,26 +7,28 @@ import type { DiffPart } from './ops';
 
 type Fk = Extract<Constraint, { kind: 'fk' }>;
 
-/** Whether the key is still there, unchanged: a dropped or changed one is dropped and added again. */
+/**
+ * Whether a key of the referenced table is gone or changed: a changed one is dropped and added
+ * again. `constraints` and `indexes` are those of that table, as loaded.
+ */
 function keysLost(
   fk: Fk,
-  baseline: SchemaModel,
+  constraints: Constraint[],
+  indexes: Index[],
   desired: SchemaModel,
 ): boolean {
   const covers = (columnIds: string[]) => sameSet(columnIds, fk.refColumnIds);
-  const lostConstraint = Object.values(baseline.constraints).some((k) => {
+  const lostConstraint = constraints.some((k) => {
     const after = desired.constraints[k.id];
     return (
-      k.tableId === fk.refTableId &&
       (k.kind === 'pk' || k.kind === 'unique') &&
       covers(k.columnIds) &&
       (!after || !sameConstraintDefinition(k, after))
     );
   });
-  const lostIndex = Object.values(baseline.indexes).some((i) => {
+  const lostIndex = indexes.some((i) => {
     const after = desired.indexes[i.id];
     return (
-      i.tableId === fk.refTableId &&
       i.unique &&
       covers(i.columnIds) &&
       (!after || !sameIndexDefinition(i, after))
@@ -47,6 +49,8 @@ export function diffFkKeyChanges(
   desired: SchemaModel,
 ): DiffPart {
   const part: DiffPart = { ops: [], errors: [] };
+  const constraintsOf = byTable(baseline.constraints);
+  const indexesOf = byTable(baseline.indexes);
   for (const before of Object.values(baseline.constraints)) {
     const after = desired.constraints[before.id];
     if (
@@ -59,7 +63,15 @@ export function diffFkKeyChanges(
       before.refColumnIds.some((id) => !desired.columns[id])
     )
       continue;
-    if (keysLost(before, baseline, desired)) {
+    const { refTableId } = before;
+    if (
+      keysLost(
+        before,
+        constraintsOf(refTableId),
+        indexesOf(refTableId),
+        desired,
+      )
+    ) {
       part.ops.push(
         { kind: 'dropConstraint', constraint: before },
         { kind: 'addConstraint', constraint: after },

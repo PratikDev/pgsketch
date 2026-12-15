@@ -1,6 +1,6 @@
 import { fkTypesCompatible } from './fk-types';
 import type { ValidationError } from './errors';
-import { sameSet } from './lookup';
+import { byTable, sameSet } from './lookup';
 import type { Column, Constraint, Id, Index, SchemaModel } from './types';
 import { validateNames } from './validate-names';
 
@@ -33,6 +33,8 @@ function checkTypeParams(column: Column, errors: ValidationError[]): void {
 function checkForeignKey(
   fk: Extract<Constraint, { kind: 'fk' }>,
   model: SchemaModel,
+  constraintsOf: (tableId: Id) => Constraint[],
+  indexesOf: (tableId: Id) => Index[],
   errors: ValidationError[],
 ): void {
   if (fk.columnIds.length !== fk.refColumnIds.length) {
@@ -46,23 +48,17 @@ function checkForeignKey(
   }
 
   const keys: { columns: Id[]; loose: boolean }[] = [];
-  for (const c of Object.values(model.constraints)) {
+  for (const c of constraintsOf(fk.refTableId)) {
     // Deferrable keys can't be referenced.
     if (
-      c.tableId === fk.refTableId &&
       (c.kind === 'pk' || c.kind === 'unique') &&
       c.readOnly !== 'deferrable'
     ) {
       keys.push({ columns: c.columnIds, loose: false });
     }
   }
-  for (const i of Object.values(model.indexes)) {
-    if (
-      i.tableId !== fk.refTableId ||
-      !i.unique ||
-      UNUSABLE_FK_INDEX.includes(i.readOnly ?? '')
-    )
-      continue;
+  for (const i of indexesOf(fk.refTableId)) {
+    if (!i.unique || UNUSABLE_FK_INDEX.includes(i.readOnly ?? '')) continue;
     // Read-only indexes list every column they touch, INCLUDE columns too, so only require a subset.
     keys.push({ columns: i.columnIds, loose: i.readOnly !== undefined });
   }
@@ -103,6 +99,8 @@ function checkConstraintsAndIndexes(
 ): void {
   const missingColumn = (object: Constraint | Index, message: string) =>
     errors.push({ code: 'missing-column', objectId: object.id, message });
+  const constraintsOf = byTable(model.constraints);
+  const indexesOf = byTable(model.indexes);
 
   for (const c of Object.values(model.constraints)) {
     if (!columnsExist(c.columnIds, c.tableId, model)) {
@@ -125,7 +123,7 @@ function checkConstraintsAndIndexes(
         `Foreign key "${c.name}" references a column that no longer exists`,
       );
     } else if (!c.readOnly) {
-      checkForeignKey(c, model, errors);
+      checkForeignKey(c, model, constraintsOf, indexesOf, errors);
     }
   }
   for (const i of Object.values(model.indexes)) {

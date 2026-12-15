@@ -1,4 +1,4 @@
-import { columnsOf, primaryKeyOf } from '../model/lookup';
+import { byTable, columnsByTable } from '../model/lookup';
 import type { SchemaModel } from '../model/types';
 import type { DiffPart } from './ops';
 
@@ -13,13 +13,15 @@ export function diffTables(
   desired: SchemaModel,
 ): DiffPart {
   const part: DiffPart = { ops: [], errors: [] };
+  const columnsOf = columnsByTable(desired);
+  const constraintsOf = byTable(desired.constraints);
   for (const table of Object.values(desired.tables)) {
     if (baseline.tables[table.id]) continue;
-    const pk = primaryKeyOf(desired, table.id);
+    const pk = constraintsOf(table.id).find((c) => c.kind === 'pk');
     part.ops.push({
       kind: 'createTable',
       table,
-      columns: columnsOf(desired, table.id),
+      columns: columnsOf(table.id),
       ...(pk && { pk }),
     });
   }

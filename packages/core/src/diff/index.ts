@@ -42,19 +42,17 @@ function diffDanglingForeignKeys(
  * and rebuilt, for its column types or because its key changed.
  */
 function withoutRenamesOfRebuilt(ops: ChangeOp[]): ChangeOp[] {
-  const rebuilt = new Set(
-    ops.flatMap((op) =>
-      op.kind === 'addConstraint' &&
-      ops.some(
-        (o) =>
-          o.kind === 'dropConstraint' && o.constraint.id === op.constraint.id,
-      )
-        ? [op.constraint.id]
-        : [],
-    ),
-  );
+  const idsIn = (kind: 'addConstraint' | 'dropConstraint') =>
+    new Set(ops.flatMap((op) => (op.kind === kind ? [op.constraint.id] : [])));
+  const added = idsIn('addConstraint');
+  const dropped = idsIn('dropConstraint');
   return ops.filter(
-    (op) => !(op.kind === 'renameConstraint' && rebuilt.has(op.constraintId)),
+    (op) =>
+      !(
+        op.kind === 'renameConstraint' &&
+        added.has(op.constraintId) &&
+        dropped.has(op.constraintId)
+      ),
   );
 }
 
