@@ -210,6 +210,7 @@ function CanvasContent() {
         onNodeClick={onNodeClick}
         fitView
         minZoom={0.1}
+        onlyRenderVisibleElements
       >
         <FkMarkers />
         <FkPopover anchor={fkAnchor} />
