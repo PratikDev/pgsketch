@@ -538,6 +538,12 @@ h2 {
   font-size: 0.8125rem;
 }
 
+/* the supported systems, tucked under the homepage's download button */
+.hero .note {
+  margin-top: -0.9rem;
+  font-size: 0.6875rem;
+}
+
 .note.center {
   text-align: center;
 }
