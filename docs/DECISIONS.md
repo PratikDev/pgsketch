@@ -1462,3 +1462,14 @@ The diff and the validation went through every constraint and index of the schem
 React Flow goes through every edge again whenever it gets a new list of them, and the canvas made one on each step of a drag. `foreignKeyEdges` now makes both edges of each key once per edit, one for each side the line can leave from, and returns a function that picks one by where the tables are. It returns the same list until a line changes sides. `foreignKeyStubs` does the same: its lines never change in a drag, only the places of its nodes.
 
 **Rationale:** the first idea was to keep the dragged table's place out of the layout store until it is dropped. Lines must still change sides during the drag, though, so that would need a second source of positions. This keeps one. With 2,000 tables a drag went from about 40 frames a second to 60.
+
+## The poller starts from the fingerprint of the load
+
+**Date & time:** 2026-12-17 00:32
+
+The poller read the fingerprint as soon as a database was opened, on the connection the schema is loaded on, so the load waited for it. Its first reading is now made after the interval, like the others, and `schema.load` gives it the fingerprint it has just read (`Poller.seen`), which the next reading is compared with.
+
+- **Every load does this, not only the first.** A change that a reload has already read isn't told again, which used to make the Editor load once more for nothing.
+- **If no load has been seen by the first reading,** because it failed or takes longer than the interval, that reading is only remembered, as before.
+
+**Rationale:** with 2,000 tables the reading took about 0.6 seconds, and opening the schema went from about 4.6 seconds to 4.0. A change between the load and the first reading is now seen by the poller too, as it has something to compare with.
