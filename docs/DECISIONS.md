@@ -1508,3 +1508,11 @@ The fingerprint query and the introspection share the SQL for why an index is re
 - **Nothing may change a model in place.** Every edit goes through `edit`, which makes its own copy first. This was already needed for what is remembered per model. It was checked by freezing every model in the store and running the component and e2e tests.
 
 **Rationale:** the copy was never used by itself. With 2,000 tables, opening the schema went from about 3.27 seconds to 3.10.
+
+## The list of schemas only merges the schemas
+
+**Date & time:** 2026-12-17 02:30
+
+`useSchemas` merged the whole loaded schema with the edited one and then took the schemas from it. It now selects and merges only those two lists.
+
+**Rationale:** the schema picker of every table drawn in full uses it, so each of them merged all 24,000 columns again on every edit. With 2,000 tables a rename is shown about 0.04 seconds sooner for each table on the screen.
