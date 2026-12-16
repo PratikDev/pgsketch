@@ -129,38 +129,40 @@ function CanvasContent() {
   );
   const hiddenSchemas = useUiStore((s) => s.hiddenSchemas);
   // tables of a hidden schema stay laid out and positioned, they are just not drawn
-  const tableNodes = useMemo<(TableNodeType | CompactNodeType)[]>(
+  const shown = useMemo(
     () =>
-      views.flatMap((view, i) =>
-        hiddenSchemas.includes(model.tables[view.id]?.schemaId ?? '')
-          ? []
-          : [
-              {
-                id: view.id,
-                type: compact ? ('compact' as const) : ('table' as const),
-                position: positions[view.id] ?? gridPosition(i),
-                data: view,
-              },
-            ],
-      ),
-    [views, model, hiddenSchemas, positions, compact],
+      views
+        .map((view, i) => ({ view, grid: gridPosition(i) }))
+        .filter(({ view }) => !hiddenSchemas.includes(view.schemaId)),
+    [views, hiddenSchemas],
   );
-  const drawn = useMemo(() => {
-    const visible = new Set(tableNodes.map((n) => n.id));
-    const placed = Object.fromEntries(
-      tableNodes.map((n) => [n.id, n.position]),
-    );
-    const stubs = foreignKeyStubs(model, placed, visible);
+  // what does not depend on where the tables are, so that a drag does not work it out on each step
+  const lines = useMemo(() => {
+    const visible = new Set(shown.map(({ view }) => view.id));
     return {
-      nodes: [...tableNodes, ...stubs.nodes] as CanvasNode[],
-      edges: [
-        ...foreignKeyEdges(model, positions, visible, removedKeys),
-        ...stubs.edges,
-      ],
+      edgesAt: foreignKeyEdges(model, visible, removedKeys),
+      stubs: foreignKeyStubs(model, visible),
     };
-  }, [tableNodes, model, positions, removedKeys]);
+  }, [shown, model, removedKeys]);
+  const drawnNodes = useMemo<CanvasNode[]>(() => {
+    const tables = shown.map(
+      ({ view, grid }): TableNodeType | CompactNodeType => ({
+        id: view.id,
+        type: compact ? 'compact' : 'table',
+        position: positions[view.id] ?? grid,
+        data: view,
+      }),
+    );
+    const placed = Object.fromEntries(tables.map((n) => [n.id, n.position]));
+    return [...tables, ...lines.stubs.nodesAt(placed)];
+  }, [shown, lines, positions, compact]);
+  const keyEdges = lines.edgesAt(positions);
+  const edges = useMemo(
+    () => [...keyEdges, ...lines.stubs.edges],
+    [keyEdges, lines],
+  );
   const editedTable = useUiStore((s) => tableOfEdit(model, s.editing));
-  const { nodes, onMeasured } = useStableNodes(drawn.nodes, editedTable);
+  const { nodes, onMeasured } = useStableNodes(drawnNodes, editedTable);
   // a dragged table tells the layout store where it is, which saves it a moment later
   const onNodesChange = useCallback(
     (changes: NodeChange[]) => {
@@ -217,7 +219,7 @@ function CanvasContent() {
     <div data-layout={status} className="h-full w-full">
       <ReactFlow
         nodes={nodes}
-        edges={drawn.edges}
+        edges={edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         // a line from any handle to any other: which side or end it starts at is worked out afterwards

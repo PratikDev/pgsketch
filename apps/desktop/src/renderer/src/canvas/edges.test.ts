@@ -29,7 +29,7 @@ const selfKey = {
 
 describe('foreignKeyEdges', () => {
   test('is one edge for each foreign key, between the tables it joins', () => {
-    const edges = foreignKeyEdges(fixtureModel, {});
+    const edges = foreignKeyEdges(fixtureModel)({});
     expect(edges).toHaveLength(1);
     expect(edges[0]).toMatchObject({
       id: 'k:2',
@@ -42,15 +42,12 @@ describe('foreignKeyEdges', () => {
 
   test('has none for a schema with no foreign keys', () => {
     expect(
-      foreignKeyEdges(
-        withKeys((m) => delete m.constraints['k:2']),
-        {},
-      ),
+      foreignKeyEdges(withKeys((m) => delete m.constraints['k:2']))({}),
     ).toEqual([]);
   });
 
   test('leaves the side of the table that faces the other one', () => {
-    const [left] = foreignKeyEdges(fixtureModel, {
+    const [left] = foreignKeyEdges(fixtureModel)({
       't:20': { x: 0 },
       't:10': { x: 500 },
     });
@@ -58,7 +55,7 @@ describe('foreignKeyEdges', () => {
       sourceHandle: handleId('c:20:2', 'right', 'source'),
       targetHandle: handleId('c:10:1', 'left', 'target'),
     });
-    const [right] = foreignKeyEdges(fixtureModel, {
+    const [right] = foreignKeyEdges(fixtureModel)({
       't:20': { x: 800 },
       't:10': { x: 0 },
     });
@@ -68,11 +65,23 @@ describe('foreignKeyEdges', () => {
     });
   });
 
+  test('is the same list until a line changes sides, so a drag leaves the lines alone', () => {
+    const edgesAt = foreignKeyEdges(
+      withKeys((m) => (m.constraints['k:self'] = selfKey)),
+    );
+    const before = edgesAt({ 't:20': { x: 0 }, 't:10': { x: 500 } });
+    expect(edgesAt({ 't:20': { x: 400 }, 't:10': { x: 500 } })).toBe(before);
+    const after = edgesAt({ 't:20': { x: 600 }, 't:10': { x: 500 } });
+    expect(after).not.toBe(before);
+    // only the line that turned is a new edge
+    const changed = after.filter((e) => !before.includes(e));
+    expect(changed.map((e) => e.id)).toEqual(['k:2']);
+  });
+
   test('a foreign key to its own table leaves and returns on the right, as a loop', () => {
     const edges = foreignKeyEdges(
       withKeys((m) => (m.constraints['k:self'] = selfKey)),
-      {},
-    );
+    )({});
     const loop = edges.find((e) => e.id === 'k:self')!;
     expect(loop.data).toEqual({ selfReference: true, removed: false });
     expect(loop.source).toBe(loop.target);
@@ -90,8 +99,7 @@ describe('foreignKeyEdges', () => {
           key.refColumnIds = ['c:10:1', 'c:10:2'];
         }
       }),
-      {},
-    );
+    )({});
     expect(edges).toHaveLength(1);
     expect(edges[0]!.sourceHandle).toContain('c:20:2');
     expect(edges[0]!.targetHandle).toContain('c:10:1');
@@ -99,16 +107,10 @@ describe('foreignKeyEdges', () => {
 
   test('skips a key whose table or column is not in the model', () => {
     expect(
-      foreignKeyEdges(
-        withKeys((m) => delete m.tables['t:10']),
-        {},
-      ),
+      foreignKeyEdges(withKeys((m) => delete m.tables['t:10']))({}),
     ).toEqual([]);
     expect(
-      foreignKeyEdges(
-        withKeys((m) => delete m.columns['c:10:1']),
-        {},
-      ),
+      foreignKeyEdges(withKeys((m) => delete m.columns['c:10:1']))({}),
     ).toEqual([]);
   });
 
@@ -125,7 +127,7 @@ describe('foreignKeyEdges', () => {
 describe('foreignKeyEdges with removed keys', () => {
   test('marks the keys the change drops, and only those', () => {
     const model = withKeys((m) => (m.constraints['k:self'] = selfKey));
-    const edges = foreignKeyEdges(model, {}, undefined, new Set(['k:2']));
+    const edges = foreignKeyEdges(model, undefined, new Set(['k:2']))({});
     expect(edges.map((e) => [e.id, e.data?.removed]).sort()).toEqual([
       ['k:2', true],
       ['k:self', false],
@@ -135,10 +137,10 @@ describe('foreignKeyEdges with removed keys', () => {
 
 describe('foreignKeyEdges with some tables hidden', () => {
   test('has no line for a key with a hidden table at either end', () => {
-    expect(foreignKeyEdges(fixtureModel, {}, new Set(['t:20']))).toEqual([]);
-    expect(foreignKeyEdges(fixtureModel, {}, new Set(['t:10']))).toEqual([]);
+    expect(foreignKeyEdges(fixtureModel, new Set(['t:20']))({})).toEqual([]);
+    expect(foreignKeyEdges(fixtureModel, new Set(['t:10']))({})).toEqual([]);
     expect(
-      foreignKeyEdges(fixtureModel, {}, new Set(['t:10', 't:20'])),
+      foreignKeyEdges(fixtureModel, new Set(['t:10', 't:20']))({}),
     ).toHaveLength(1);
   });
 });
@@ -147,11 +149,8 @@ describe('foreignKeyStubs', () => {
   const placed = { 't:20': { x: 100, y: 200 }, 't:10': { x: 0, y: 0 } };
 
   test('is a node named for the hidden table and a line to it, beside the key row', () => {
-    const { nodes, edges } = foreignKeyStubs(
-      fixtureModel,
-      placed,
-      new Set(['t:20']),
-    );
+    const { nodesAt, edges } = foreignKeyStubs(fixtureModel, new Set(['t:20']));
+    const nodes = nodesAt(placed);
     expect(nodes).toHaveLength(1);
     expect(nodes[0]).toMatchObject({
       id: 'stub:k:2',
@@ -177,11 +176,11 @@ describe('foreignKeyStubs', () => {
       new Set(['t:10', 't:20']),
       new Set(['t:10']),
       new Set<string>(),
-    ])
-      expect(foreignKeyStubs(fixtureModel, placed, visible)).toEqual({
-        nodes: [],
-        edges: [],
-      });
+    ]) {
+      const { nodesAt, edges } = foreignKeyStubs(fixtureModel, visible);
+      expect(nodesAt(placed)).toEqual([]);
+      expect(edges).toEqual([]);
+    }
   });
 });
 
