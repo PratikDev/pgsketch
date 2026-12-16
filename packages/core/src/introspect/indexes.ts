@@ -21,7 +21,7 @@ export const indexReasonSql = (x: string, ic: string, am: string): string =>
                     JOIN pg_opclass oc ON oc.oid = o.v
                    WHERE o.n <= ${x}.indnkeyatts AND NOT oc.opcdefault) THEN 'opclass-index'
      WHEN ${ic}.reloptions IS NOT NULL OR ${ic}.reltablespace <> 0 THEN 'storage-options-index'
-     WHEN COALESCE((to_jsonb(${x}) ->> 'indnullsnotdistinct')::boolean, false) THEN 'nulls-not-distinct-index'
+     WHEN ${x}.indisunique AND COALESCE((to_jsonb(${x}) ->> 'indnullsnotdistinct')::boolean, false) THEN 'nulls-not-distinct-index'
    END`;
 
 export interface IndexRow {
@@ -33,7 +33,8 @@ export interface IndexRow {
   key_attnums: number[];
   /** Columns the index depends on beyond `key_attnums`: those inside expressions and predicates. */
   other_attnums: number[] | null;
-  definition: string;
+  /** Only for a read-only index: it is slow to make, and nothing else needs it. */
+  definition: string | null;
   table_reason: ReadOnlyReason | null;
   index_reason: ReadOnlyReason | null;
 }
@@ -51,31 +52,35 @@ export function toIndex(row: IndexRow): Index {
     name: row.name,
     unique: row.is_unique,
     columnIds: attnums.map((n) => columnId(row.table_oid, n)),
-    ...(readOnly && { readOnly, definition: row.definition }),
+    ...(readOnly && { readOnly, definition: row.definition ?? undefined }),
   };
 }
 
 /** Indexes that back a PK, unique or exclusion constraint are part of that constraint, so they are left out. */
 export async function introspectIndexes(query: Query): Promise<Index[]> {
   const rows = await query<IndexRow>(
-    `SELECT ic.oid, x.indrelid AS table_oid, ic.relname AS name, x.indisunique AS is_unique,
-            x.indkey::int2[] AS key_attnums,
-            (SELECT array_agg(d.refobjsubid::int2 ORDER BY d.refobjsubid) FROM pg_depend d
-              WHERE d.classid = 'pg_class'::regclass AND d.objid = ic.oid
-                AND d.refclassid = 'pg_class'::regclass AND d.refobjid = x.indrelid
-                AND d.refobjsubid > 0) AS other_attnums,
-            pg_get_indexdef(ic.oid) AS definition,
-            ${tableReasonSql('t')} AS table_reason,
-            ${indexReasonSql('x', 'ic', 'am')} AS index_reason
-       FROM pg_index x
-       JOIN pg_class ic ON ic.oid = x.indexrelid
-       JOIN pg_class t ON t.oid = x.indrelid
-       JOIN pg_am am ON am.oid = ic.relam
-      WHERE ${userTableSql('t')}
-        AND NOT EXISTS (
-              SELECT 1 FROM pg_constraint c
-               WHERE c.conindid = x.indexrelid AND c.contype IN ('p', 'u', 'x'))
-      ORDER BY x.indrelid, ic.oid`,
+    `SELECT i.*, CASE WHEN i.table_reason IS NOT NULL OR i.index_reason IS NOT NULL
+                      THEN pg_get_indexdef(i.oid) END AS definition
+       FROM (
+         SELECT ic.oid, x.indrelid AS table_oid, ic.relname AS name, x.indisunique AS is_unique,
+                x.indkey::int2[] AS key_attnums,
+                (SELECT array_agg(d.refobjsubid::int2 ORDER BY d.refobjsubid) FROM pg_depend d
+                  WHERE d.classid = 'pg_class'::regclass AND d.objid = ic.oid
+                    AND d.refclassid = 'pg_class'::regclass AND d.refobjid = x.indrelid
+                    AND d.refobjsubid > 0) AS other_attnums,
+                ${tableReasonSql('t')} AS table_reason,
+                ${indexReasonSql('x', 'ic', 'am')} AS index_reason
+           FROM pg_index x
+           JOIN pg_class ic ON ic.oid = x.indexrelid
+           JOIN pg_class t ON t.oid = x.indrelid
+           JOIN pg_am am ON am.oid = ic.relam
+          WHERE ${userTableSql('t')}
+            AND NOT EXISTS (
+                  SELECT 1 FROM pg_constraint c
+                   WHERE c.conindid = x.indexrelid AND c.contype IN ('p', 'u', 'x'))
+         OFFSET 0 -- keeps the reason from being worked out twice
+       ) i
+      ORDER BY i.table_oid, i.oid`,
   );
   return rows.map(toIndex);
 }
