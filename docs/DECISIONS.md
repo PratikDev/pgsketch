@@ -1498,3 +1498,13 @@ The fingerprint query and the introspection share the SQL for why an index is re
 - **The value must not change.** Saved edits are kept with it and are thrown away when it differs, so a new version of the app that gave another value would lose them. This is why the definition of every index and constraint is still made for it, which is much of what is left. The value was compared with that of v0.1.1 on Postgres 14 to 18.
 
 **Rationale:** with 2,000 tables the fingerprint went from about 0.52 seconds to 0.38, and the whole reading of the schema from 1.03 to 0.82. The poller runs the same query every few seconds. The other idea was to send the tables first and the fingerprint after them, but then restoring and saving edits, Generate SQL and the poller would each have to handle a schema without one.
+
+## The edited schema is the loaded one until the first edit
+
+**Date & time:** 2026-12-17 02:04
+
+`load` and `adopt` copied the schema they were given, to have one to edit. They now keep the same model as `baseline` and `desired`, and `unionOf` gives it back as it is when the two are one.
+
+- **Nothing may change a model in place.** Every edit goes through `edit`, which makes its own copy first. This was already needed for what is remembered per model. It was checked by freezing every model in the store and running the component and e2e tests.
+
+**Rationale:** the copy was never used by itself. With 2,000 tables, opening the schema went from about 3.27 seconds to 3.10.
