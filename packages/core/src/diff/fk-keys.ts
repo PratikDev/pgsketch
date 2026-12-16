@@ -1,38 +1,29 @@
-import { sameSet } from '../model/lookup';
-import type { Constraint, SchemaModel } from '../model/types';
+import { groupBy, sameSet } from '../model/lookup';
+import type { Constraint, Id, Index, SchemaModel } from '../model/types';
 import { sameConstraintDefinition } from './constraints';
 import { needsRebuild } from './fk-type-changes';
 import { sameIndexDefinition } from './indexes';
 import type { DiffPart } from './ops';
 
-type Fk = Extract<Constraint, { kind: 'fk' }>;
-
-/** Whether the key is still there, unchanged: a dropped or changed one is dropped and added again. */
-function keysLost(
-  fk: Fk,
+/**
+ * The primary keys, unique constraints and unique indexes that are gone or changed, by table: a
+ * changed one is dropped and added again.
+ */
+function lostKeys(
   baseline: SchemaModel,
   desired: SchemaModel,
-): boolean {
-  const covers = (columnIds: string[]) => sameSet(columnIds, fk.refColumnIds);
-  const lostConstraint = Object.values(baseline.constraints).some((k) => {
+): Map<Id, (Constraint | Index)[]> {
+  const constraints = Object.values(baseline.constraints).filter((k) => {
+    if (k.kind !== 'pk' && k.kind !== 'unique') return false;
     const after = desired.constraints[k.id];
-    return (
-      k.tableId === fk.refTableId &&
-      (k.kind === 'pk' || k.kind === 'unique') &&
-      covers(k.columnIds) &&
-      (!after || !sameConstraintDefinition(k, after))
-    );
+    return !after || !sameConstraintDefinition(k, after);
   });
-  const lostIndex = Object.values(baseline.indexes).some((i) => {
+  const indexes = Object.values(baseline.indexes).filter((i) => {
+    if (!i.unique) return false;
     const after = desired.indexes[i.id];
-    return (
-      i.tableId === fk.refTableId &&
-      i.unique &&
-      covers(i.columnIds) &&
-      (!after || !sameIndexDefinition(i, after))
-    );
+    return !after || !sameIndexDefinition(i, after);
   });
-  return lostConstraint || lostIndex;
+  return groupBy([...constraints, ...indexes], (k) => [k.tableId]);
 }
 
 /**
@@ -47,6 +38,7 @@ export function diffFkKeyChanges(
   desired: SchemaModel,
 ): DiffPart {
   const part: DiffPart = { ops: [], errors: [] };
+  const lost = lostKeys(baseline, desired);
   for (const before of Object.values(baseline.constraints)) {
     const after = desired.constraints[before.id];
     if (
@@ -59,7 +51,10 @@ export function diffFkKeyChanges(
       before.refColumnIds.some((id) => !desired.columns[id])
     )
       continue;
-    if (keysLost(before, baseline, desired)) {
+    const keyLost = lost
+      .get(before.refTableId)
+      ?.some((k) => sameSet(k.columnIds, before.refColumnIds));
+    if (keyLost) {
       part.ops.push(
         { kind: 'dropConstraint', constraint: before },
         { kind: 'addConstraint', constraint: after },

@@ -1,6 +1,6 @@
 import { fkTypesCompatible } from './fk-types';
 import type { ValidationError } from './errors';
-import { sameSet } from './lookup';
+import { groupBy, sameSet } from './lookup';
 import type { Column, Constraint, Id, Index, SchemaModel } from './types';
 import { validateNames } from './validate-names';
 
@@ -30,8 +30,40 @@ function checkTypeParams(column: Column, errors: ValidationError[]): void {
   }
 }
 
+/** Columns that a foreign key can point at, `loose` when it may use only some of them. */
+interface Key {
+  tableId: Id;
+  columns: Id[];
+  loose: boolean;
+}
+
+function keysByTable(model: SchemaModel): Map<Id, Key[]> {
+  const keys: Key[] = [];
+  for (const c of Object.values(model.constraints)) {
+    // Deferrable keys can't be referenced.
+    if (
+      (c.kind === 'pk' || c.kind === 'unique') &&
+      c.readOnly !== 'deferrable'
+    ) {
+      keys.push({ tableId: c.tableId, columns: c.columnIds, loose: false });
+    }
+  }
+  for (const i of Object.values(model.indexes)) {
+    if (!i.unique || UNUSABLE_FK_INDEX.includes(i.readOnly ?? '')) continue;
+    // Read-only indexes list every column they touch, INCLUDE columns too, so only require a subset.
+    keys.push({
+      tableId: i.tableId,
+      columns: i.columnIds,
+      loose: i.readOnly !== undefined,
+    });
+  }
+  return groupBy(keys, (k) => [k.tableId]);
+}
+
+/** `keys` are the ones of the table it points at. */
 function checkForeignKey(
   fk: Extract<Constraint, { kind: 'fk' }>,
+  keys: Key[],
   model: SchemaModel,
   errors: ValidationError[],
 ): void {
@@ -45,27 +77,6 @@ function checkForeignKey(
     return;
   }
 
-  const keys: { columns: Id[]; loose: boolean }[] = [];
-  for (const c of Object.values(model.constraints)) {
-    // Deferrable keys can't be referenced.
-    if (
-      c.tableId === fk.refTableId &&
-      (c.kind === 'pk' || c.kind === 'unique') &&
-      c.readOnly !== 'deferrable'
-    ) {
-      keys.push({ columns: c.columnIds, loose: false });
-    }
-  }
-  for (const i of Object.values(model.indexes)) {
-    if (
-      i.tableId !== fk.refTableId ||
-      !i.unique ||
-      UNUSABLE_FK_INDEX.includes(i.readOnly ?? '')
-    )
-      continue;
-    // Read-only indexes list every column they touch, INCLUDE columns too, so only require a subset.
-    keys.push({ columns: i.columnIds, loose: i.readOnly !== undefined });
-  }
   const covered = keys.some((k) =>
     k.loose
       ? fk.refColumnIds.every((id) => k.columns.includes(id))
@@ -104,6 +115,7 @@ function checkConstraintsAndIndexes(
   const missingColumn = (object: Constraint | Index, message: string) =>
     errors.push({ code: 'missing-column', objectId: object.id, message });
 
+  const keys = keysByTable(model);
   for (const c of Object.values(model.constraints)) {
     if (!columnsExist(c.columnIds, c.tableId, model)) {
       missingColumn(
@@ -125,7 +137,7 @@ function checkConstraintsAndIndexes(
         `Foreign key "${c.name}" references a column that no longer exists`,
       );
     } else if (!c.readOnly) {
-      checkForeignKey(c, model, errors);
+      checkForeignKey(c, keys.get(c.refTableId) ?? [], model, errors);
     }
   }
   for (const i of Object.values(model.indexes)) {
