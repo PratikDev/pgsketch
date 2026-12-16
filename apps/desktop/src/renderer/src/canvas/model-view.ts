@@ -1,11 +1,6 @@
-import type {
-  Column,
-  Constraint,
-  Id,
-  PgType,
-  SchemaModel,
-} from '@pgsketch/core';
+import type { Column, Id, PgType, SchemaModel } from '@pgsketch/core';
 import { footerOf, type FooterView } from './footer-view';
+import { modelIndex } from './model-index';
 import { stateOf, type ObjectState, type StateSources } from './object-state';
 
 /**
@@ -94,9 +89,7 @@ export function tableViews(
       .filter((c) => c.kind === 'unique' && c.columnIds.length === 1)
       .flatMap((c) => c.columnIds),
   );
-  const foreignKeys = constraints.filter(
-    (c): c is Extract<Constraint, { kind: 'fk' }> => c.kind === 'fk',
-  );
+  const { columnsByTable, targetsByColumn } = modelIndex(model);
 
   const columnView = (column: Column, schemaId: Id): ColumnView => ({
     id: column.id,
@@ -109,11 +102,9 @@ export function tableViews(
     identity: column.identity !== null,
     unique: uniqueColumns.has(column.id),
     default: column.default?.expression ?? null,
-    references: foreignKeys.flatMap((fk) => {
-      const i = fk.columnIds.indexOf(column.id);
-      const target = i < 0 ? undefined : fk.refColumnIds[i];
-      return target === undefined ? [] : [targetOf(model, schemaId, target)];
-    }),
+    references: (targetsByColumn.get(column.id) ?? []).map((target) =>
+      targetOf(model, schemaId, target),
+    ),
     comment: column.comment,
     state: stateOf(column.id, column.readOnly, sources),
   });
@@ -134,10 +125,9 @@ export function tableViews(
         comment: table.comment,
         footer,
         state: { ...own, error: own.error ?? inside?.state.error ?? null },
-        columns: Object.values(model.columns)
-          .filter((c) => c.tableId === table.id)
-          .sort((a, b) => a.position - b.position)
-          .map((c) => columnView(c, table.schemaId)),
+        columns: (columnsByTable.get(table.id) ?? []).map((c) =>
+          columnView(c, table.schemaId),
+        ),
       };
     })
     .sort((a, b) =>

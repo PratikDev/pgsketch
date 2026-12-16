@@ -1,5 +1,6 @@
 export type * from './model/types';
 export type { ValidationCode, ValidationError } from './model/errors';
+export { groupBy } from './model/lookup';
 export { validateModel } from './model/validate';
 export { assignNames } from './model/naming';
 export { fingerprint } from './fingerprint/fingerprint';

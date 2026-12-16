@@ -23,6 +23,20 @@ export interface StateSources {
   named?: SchemaModel;
 }
 
+// Asked for every object that is drawn, so the list is not searched each time.
+const firstMessages = new WeakMap<ValidationError[], Map<Id, string>>();
+
+function firstMessageOf(errors: ValidationError[], id: Id): string | null {
+  let messages = firstMessages.get(errors);
+  if (!messages) {
+    messages = new Map();
+    for (const { objectId, message } of errors)
+      if (!messages.has(objectId)) messages.set(objectId, message);
+    firstMessages.set(errors, messages);
+  }
+  return messages.get(id) ?? null;
+}
+
 export function stateOf(
   id: Id,
   readOnly: ReadOnlyReason | undefined,
@@ -30,7 +44,7 @@ export function stateOf(
 ): ObjectState {
   return {
     status: sources?.statuses[id] ?? null,
-    error: sources?.errors.find((e) => e.objectId === id)?.message ?? null,
+    error: sources ? firstMessageOf(sources.errors, id) : null,
     readOnly: readOnly ?? null,
   };
 }
