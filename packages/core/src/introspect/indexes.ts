@@ -14,12 +14,10 @@ export const indexReasonSql = (x: string, ic: string, am: string): string =>
      WHEN ${am}.amname <> 'btree' THEN 'non-btree-index'
      WHEN ${x}.indexprs IS NOT NULL THEN 'expression-index'
      WHEN ${x}.indpred IS NOT NULL THEN 'partial-index'
-     WHEN EXISTS (SELECT 1 FROM unnest(${x}.indoption::int2[]) WITH ORDINALITY AS o(v, n)
-                   WHERE o.n <= ${x}.indnkeyatts AND o.v <> 0) THEN 'desc-index'
+     WHEN 0 <> ANY (${x}.indoption::int2[]) THEN 'desc-index'
      WHEN ${x}.indnatts > ${x}.indnkeyatts THEN 'include-index'
-     WHEN EXISTS (SELECT 1 FROM unnest(${x}.indclass::oid[]) WITH ORDINALITY AS o(v, n)
-                    JOIN pg_opclass oc ON oc.oid = o.v
-                   WHERE o.n <= ${x}.indnkeyatts AND NOT oc.opcdefault) THEN 'opclass-index'
+     WHEN ${x}.indclass::oid[] && ARRAY(SELECT oc.oid FROM pg_opclass oc WHERE NOT oc.opcdefault)
+       THEN 'opclass-index'
      WHEN ${ic}.reloptions IS NOT NULL OR ${ic}.reltablespace <> 0 THEN 'storage-options-index'
      WHEN ${x}.indisunique AND COALESCE((to_jsonb(${x}) ->> 'indnullsnotdistinct')::boolean, false) THEN 'nulls-not-distinct-index'
    END`;

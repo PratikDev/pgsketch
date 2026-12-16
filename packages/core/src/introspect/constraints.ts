@@ -5,6 +5,13 @@ import { indexReasonSql } from './indexes';
 import type { Query } from './query';
 import { tableReasonSql, userTableSql } from './tables';
 
+/**
+ * SQL for the columns of `ON DELETE SET NULL (col, ...)` as text, or NULL. The catalog has them since
+ * Postgres 15, so they are read through JSON, which is slow: only where the action can have them.
+ */
+export const setColumnsSql = (c: string): string =>
+  `CASE WHEN ${c}.confdeltype IN ('n', 'd') THEN to_jsonb(${c}) ->> 'confdelsetcols' END`;
+
 export interface ConstraintRow {
   oid: Oid;
   table_oid: Oid;
@@ -95,8 +102,7 @@ export async function introspectConstraints(
             c.conkey AS key_attnums, c.confrelid AS ref_table_oid, c.confkey AS ref_attnums,
             c.confdeltype AS del_action, c.confupdtype AS upd_action, c.confmatchtype AS match_type,
             c.condeferrable AS deferrable, c.convalidated AS validated, c.connoinherit AS no_inherit,
-            c.confdeltype IN ('n', 'd') AND to_jsonb(c) ->> 'confdelsetcols' IS NOT NULL
-              AS has_set_columns,
+            ${setColumnsSql('c')} IS NOT NULL AS has_set_columns,
             CASE WHEN c.contype = 'c' THEN pg_get_expr(c.conbin, c.conrelid) END AS check_expr,
             pg_get_constraintdef(c.oid) AS definition,
             ${tableReasonSql('t')} AS table_reason,

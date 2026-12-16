@@ -1,3 +1,4 @@
+import { setColumnsSql } from '../introspect/constraints';
 import { notExtensionOwned } from '../introspect/extensions';
 import { indexReasonSql } from '../introspect/indexes';
 import type { Query } from '../introspect/query';
@@ -41,7 +42,7 @@ SELECT md5(concat_ws('#',
   ${section(`SELECT format('${fields(13)}', c.oid, c.conrelid, c.conname, c.contype, c.conkey, c.confrelid,
                            c.confkey, c.confdeltype::text || c.confupdtype::text || c.confmatchtype::text,
                            c.condeferrable, c.convalidated, c.connoinherit,
-                           to_jsonb(c) ->> 'confdelsetcols', pg_get_constraintdef(c.oid))
+                           ${setColumnsSql('c')}, pg_get_constraintdef(c.oid))
                FROM pg_constraint c JOIN pg_class t ON t.oid = c.conrelid
               WHERE c.contype IN ('p', 'u', 'c', 'f', 'x') AND ${userTableSql('t')}`)},
   ${section(`SELECT format('${fields(10)}', ic.oid, x.indrelid, ic.relname, x.indisunique, x.indkey, am.amname,
