@@ -1454,3 +1454,11 @@ The diff and the validation went through every constraint and index of the schem
 - **The validation lists the keys a foreign key can point at** (`keysByTable` in `model/validate.ts`).
 
 **Rationale:** with 2,000 tables and 3,000 foreign keys the diff and the validation took about 7 seconds each on every edit, and now take about 0.1 each. Opening that schema went from about 14 seconds to 5, and an edit from about 12 to 0.8.
+
+## Foreign key lines stay the same list during a drag
+
+**Date & time:** 2026-12-16 23:32
+
+React Flow goes through every edge again whenever it gets a new list of them, and the canvas made one on each step of a drag. `foreignKeyEdges` now makes both edges of each key once per edit, one for each side the line can leave from, and returns a function that picks one by where the tables are. It returns the same list until a line changes sides. `foreignKeyStubs` does the same: its lines never change in a drag, only the places of its nodes.
+
+**Rationale:** the first idea was to keep the dragged table's place out of the layout store until it is dropped. Lines must still change sides during the drag, though, so that would need a second source of positions. This keeps one. With 2,000 tables a drag went from about 40 frames a second to 60.
