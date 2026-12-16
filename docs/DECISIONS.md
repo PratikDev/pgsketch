@@ -1432,3 +1432,14 @@ Three changes to how the canvas gives its tables to React Flow (`use-stable-node
 - **Tables are compact until the first fit.** The zoom is 1 before it, so a large schema was drawn in full and then at once again as compact.
 
 **Rationale:** with 50 tables, one step of a drag took about 1.3 seconds, and opening 200 took about 13. Both are now well under a second.
+
+## Looking up what belongs to a table once per model
+
+**Date & time:** 2026-12-16 21:34
+
+`modelIndex` (`canvas/model-index.ts`) goes through a model once and keeps the columns, constraints, indexes and dependent objects of each table, and the columns each foreign key column points at. `tableViews` and `footerOf` read from it.
+
+- **It is remembered per model in a `WeakMap`,** as `derived` already does, so nothing has to pass it around. This relies on an edit making a new model; one changed in place would keep its old index. The first validation error of each object is remembered the same way, per list of errors.
+- **`groupBy` is in core,** because the diff and the validation need the same grouping.
+
+**Rationale:** every table searched all columns, constraints and indexes, and every column all foreign keys. With 2,000 tables and 24,000 columns, opening the schema took about 36 seconds and each edit about 38; they now take about 14 and 12. The rest is mostly the diff and the validation.
