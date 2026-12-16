@@ -1473,3 +1473,16 @@ The poller read the fingerprint as soon as a database was opened, on the connect
 - **If no load has been seen by the first reading,** because it failed or takes longer than the interval, that reading is only remembered, as before.
 
 **Rationale:** with 2,000 tables the reading took about 0.6 seconds, and opening the schema went from about 4.6 seconds to 4.0. A change between the load and the first reading is now seen by the poller too, as it has something to compare with.
+
+## Reading columns, constraints and indexes with fewer lookups
+
+**Date & time:** 2026-12-17 01:00
+
+The three slowest queries of a load looked things up again for every row, or worked out things that were then thrown away. What they return is the same, except that a definition is no longer sent for an index that can be edited, which never kept it.
+
+- **Columns:** comments and NOT NULL constraints (Postgres 18) are joined once, not looked up for each column.
+- **Constraints:** why an index is read-only is only worked out for primary and unique keys. A foreign key has the index it points at, so it was worked out for each of those too, and ignored. The columns of `ON DELETE SET NULL (...)` are only looked for where the action can have them.
+- **Indexes:** the definition is only made for a read-only index, and `NULLS NOT DISTINCT` is only looked for on a unique one.
+- **The definition of a constraint is still made for each of them.** Which ones are read-only is decided in `toConstraint`, and repeating that rule in SQL would save about 0.03 seconds.
+
+**Rationale:** with 2,000 tables and 24,000 columns, reading the schema went from about 1.6 seconds to 1.0, half of which is the fingerprint. The old and new results were compared on that schema and on one with 20 kinds of read-only object, on Postgres 14, 15, 16 and 18.
