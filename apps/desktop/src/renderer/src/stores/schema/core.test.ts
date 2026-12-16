@@ -14,13 +14,12 @@ describe('the core slice', () => {
     expect([s.stale, s.version]).toEqual([false, 0]);
   });
 
-  test('load sets the baseline, a separate copy as desired, the cast data and the fingerprint', () => {
+  test('load sets the baseline, the same model as desired, the cast data and the fingerprint', () => {
     const store = createSchemaStore();
     store.getState().load({ model: fixtureModel, casts, fingerprint: 'f1' });
     const s = store.getState();
     expect(s.baseline).toBe(fixtureModel);
-    expect(s.desired).toEqual(fixtureModel);
-    expect(s.desired).not.toBe(s.baseline);
+    expect(s.desired).toBe(fixtureModel);
     expect(s.casts).toBe(casts);
     expect(s.loadedFingerprint).toBe('f1');
   });

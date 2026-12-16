@@ -15,7 +15,10 @@ export const emptyModel = (): SchemaModel => ({
 export interface CoreSlice {
   /** Exactly what was loaded. */
   baseline: SchemaModel;
-  /** The baseline with the user's edits; the diff is always `diff(baseline, desired)`. */
+  /**
+   * The baseline with the user's edits; the diff is always `diff(baseline, desired)`. Until the first
+   * edit it is the baseline itself, so it must only be changed through `edit`.
+   */
   desired: SchemaModel;
   casts: CastData | null;
   /** The fingerprint of `baseline`, from the snapshot it was read in. */
@@ -55,7 +58,7 @@ export const createCoreSlice: StateCreator<SchemaStore, [], [], CoreSlice> = (
   load: ({ model, casts, fingerprint }) =>
     set({
       baseline: model,
-      desired: structuredClone(model),
+      desired: model,
       casts,
       loadedFingerprint: fingerprint,
       stale: false,
@@ -65,7 +68,7 @@ export const createCoreSlice: StateCreator<SchemaStore, [], [], CoreSlice> = (
   adopt: ({ model, casts, fingerprint }) =>
     set((s) => ({
       baseline: model,
-      desired: structuredClone(model),
+      desired: model,
       casts,
       loadedFingerprint: fingerprint,
       stale: false,

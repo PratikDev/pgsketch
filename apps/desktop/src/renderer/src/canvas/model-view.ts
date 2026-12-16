@@ -12,6 +12,8 @@ export function unionOf(
   baseline: SchemaModel,
   desired: SchemaModel,
 ): SchemaModel {
+  // with no edits they are one model, and what is remembered for it is of use here too
+  if (baseline === desired) return baseline;
   return {
     schemas: { ...baseline.schemas, ...desired.schemas },
     tables: { ...baseline.tables, ...desired.tables },
