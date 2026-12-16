@@ -1486,3 +1486,15 @@ The three slowest queries of a load looked things up again for every row, or wor
 - **The definition of a constraint is still made for each of them.** Which ones are read-only is decided in `toConstraint`, and repeating that rule in SQL would save about 0.03 seconds.
 
 **Rationale:** with 2,000 tables and 24,000 columns, reading the schema went from about 1.6 seconds to 1.0, half of which is the fingerprint. The old and new results were compared on that schema and on one with 20 kinds of read-only object, on Postgres 14, 15, 16 and 18.
+
+## A faster fingerprint with the same value
+
+**Date & time:** 2026-12-17 01:32
+
+The fingerprint query and the introspection share the SQL for why an index is read-only, and now also the one for the columns of `ON DELETE SET NULL (...)` (`setColumnsSql`). Both are cheaper.
+
+- **Operator classes that aren't the default are listed once** and compared with those of each index, not looked up for each. The order of the columns is checked without going through them one by one.
+- **The set columns are only read where the action can have them,** as the introspection already did.
+- **The value must not change.** Saved edits are kept with it and are thrown away when it differs, so a new version of the app that gave another value would lose them. This is why the definition of every index and constraint is still made for it, which is much of what is left. The value was compared with that of v0.1.1 on Postgres 14 to 18.
+
+**Rationale:** with 2,000 tables the fingerprint went from about 0.52 seconds to 0.38, and the whole reading of the schema from 1.03 to 0.82. The poller runs the same query every few seconds. The other idea was to send the tables first and the fingerprint after them, but then restoring and saving edits, Generate SQL and the poller would each have to handle a schema without one.
