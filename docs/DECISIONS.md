@@ -1443,3 +1443,14 @@ Three changes to how the canvas gives its tables to React Flow (`use-stable-node
 - **`groupBy` is in core,** because the diff and the validation need the same grouping.
 
 **Rationale:** every table searched all columns, constraints and indexes, and every column all foreign keys. With 2,000 tables and 24,000 columns, opening the schema took about 36 seconds and each edit about 38; they now take about 14 and 12. The rest is mostly the diff and the validation.
+
+## Checking foreign keys against the keys of one table
+
+**Date & time:** 2026-12-16 22:26
+
+The diff and the validation went through every constraint and index of the schema for each foreign key. Both now group the keys by table once per run.
+
+- **The diff lists only the keys that were dropped or changed** (`lostKeys` in `diff/fk-keys.ts`), which is none for most edits, and looks for each foreign key's table in it.
+- **The validation lists the keys a foreign key can point at** (`keysByTable` in `model/validate.ts`).
+
+**Rationale:** with 2,000 tables and 3,000 foreign keys the diff and the validation took about 7 seconds each on every edit, and now take about 0.1 each. Opening that schema went from about 14 seconds to 5, and an edit from about 12 to 0.8.
