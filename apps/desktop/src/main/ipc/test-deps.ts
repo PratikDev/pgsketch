@@ -30,7 +30,7 @@ export function fakeServerConnection(
 
 /** A poller that looks at nothing. */
 export const fakePoller = (): Poller => ({
-  ready: Promise.resolve(),
+  seen: vi.fn(),
   stop: vi.fn(),
 });
 

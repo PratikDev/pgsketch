@@ -72,10 +72,11 @@ describe('loadSchema', () => {
 
   test('the schema.load channel reads the open database, and the result survives a copy through IPC', async () => {
     const { deps } = testDeps();
+    const poller = fakePoller();
     await deps.session.replace({
       connection,
       normalizer: createNormalizer(() => Promise.reject(new Error('unused'))),
-      poller: fakePoller(),
+      poller,
       validator: fakeValidator(),
       info: {
         serverVersion: '16',
@@ -91,6 +92,8 @@ describe('loadSchema', () => {
     const loaded = await ipc.invoke('schema.load');
     expect(structuredClone(loaded)).toEqual(loaded);
     expect(Object.keys(loaded.model.tables).length).toBe(3);
+    // what the next reading of the poller is compared with
+    expect(poller.seen).toHaveBeenCalledWith(loaded.fingerprint);
   });
 
   test('the schema.casts channel gives the cast data of the open database, the same as a load does', async () => {

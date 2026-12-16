@@ -83,8 +83,8 @@ describe('the validator on a real database', () => {
   test('the poller reports nothing while a run is in progress', async () => {
     const onChange = vi.fn();
     const poller = startPoller(() => current(), onChange, 50);
-    await poller.ready;
     const before = await current();
+    poller.seen(before);
     await validator().validate(
       [
         'ALTER TABLE public.people ADD COLUMN nickname text',
