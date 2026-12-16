@@ -1437,7 +1437,7 @@ Three changes to how the canvas gives its tables to React Flow (`use-stable-node
 
 **Date & time:** 2026-12-16 21:34
 
-`modelIndex` (`canvas/model-index.ts`) goes through a model once and keeps the columns, constraints, indexes and dependent objects of each table, and the columns each foreign key column points at. `tableViews` and `footerOf` read from it.
+`modelIndex` (`canvas/model-index.ts`) goes through a model once and keeps the columns, constraints, indexes and dependent objects of each table, and the columns each foreign key column points at. `tableViews`, `footerOf` and `foreignKeyStubs` read from it.
 
 - **It is remembered per model in a `WeakMap`,** as `derived` already does, so nothing has to pass it around. This relies on an edit making a new model; one changed in place would keep its old index. The first validation error of each object is remembered the same way, per list of errors.
 - **`groupBy` is in core,** because the diff and the validation need the same grouping.
