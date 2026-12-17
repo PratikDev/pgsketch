@@ -1555,3 +1555,11 @@ After an edit the canvas works out which tables changed by comparing each table'
 `tableViews` keeps the last view of each table with what it was made from (`inputsOf`): its own objects, the columns, tables and schemas its foreign keys point at, the names the database would give its indexes and constraints, and the status and first error of each. When all of them are the same as before, the last view is used again, and the canvas sees it is unchanged without comparing. A test makes 400 edits of every kind and checks each view against one made anew.
 
 **Rationale:** with 2,000 tables, copying the whole model and making every view again was about a third of each edit. A rename in the app went from about 700 to 610 ms on the made-up schema and from 425 to 340 ms on the realistic one. immer is the usual way to do this (it is what zustand's own middleware uses); writing our own copy-on-write or rewriting the 26 actions by hand was more code to get wrong. What `inputsOf` lists must cover all that `tableViews` and `footerOf` read: a view made from something not listed would not be redrawn when it changes.
+
+## The fit view button shows where the tables start, as the first view does
+
+**Date & time:** 2026-12-17 23:03
+
+React Flow's fit view button is hidden (`showFitView={false}`) and one of ours is in its place, with the same name, class and icon. It fits the view with `fitArea`, as the first view and Auto-arrange do; all three use one hook, `useFitTables` in `Canvas.tsx`.
+
+**Rationale:** React Flow's button always centres on all the tables. When they don't fit in the window even zoomed fully out, as with 2,000 tables, that showed an empty canvas. Its button can't be given another way to fit, only options for the same one, so it is replaced. It keeps React Flow's look, and the name the tests find it by.
