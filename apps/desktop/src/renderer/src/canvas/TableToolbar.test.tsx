@@ -32,9 +32,15 @@ afterEach(() => {
 
 const table = (id: string, removed = false) => {
   const view = tableViews(fixtureModel).find((t) => t.id === id)!;
-  if (removed)
-    view.state = { ...view.state, status: { status: 'removed', old: {} } };
-  return view;
+  return removed
+    ? {
+        ...view,
+        state: {
+          ...view.state,
+          status: { status: 'removed' as const, old: {} },
+        },
+      }
+    : view;
 };
 const columnsOf = (id: string) =>
   Object.values(schemaStore.getState().desired.columns).filter(
@@ -79,8 +85,11 @@ describe('TableToolbar', () => {
   });
 
   test('a read-only table has no toolbar', () => {
-    const view = table('t:10');
-    view.state = { ...view.state, readOnly: 'partitioned-table' };
+    const loaded = table('t:10');
+    const view = {
+      ...loaded,
+      state: { ...loaded.state, readOnly: 'partitioned-table' as const },
+    };
     render(<TableToolbar table={view} visible />);
     expect(screen.queryByRole('toolbar')).not.toBeInTheDocument();
   });

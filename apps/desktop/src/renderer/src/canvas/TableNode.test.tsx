@@ -95,7 +95,10 @@ describe('TableNode', () => {
   describe('status', () => {
     const withState = (state: Partial<ObjectState>) => {
       const p = props('invoices');
-      p.data.state = { status: null, error: null, readOnly: null, ...state };
+      p.data = {
+        ...p.data,
+        state: { status: null, error: null, readOnly: null, ...state },
+      };
       render(
         <ReactFlowProvider>
           <TableNode {...p} />
