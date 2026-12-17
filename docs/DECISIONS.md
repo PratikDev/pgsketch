@@ -1537,3 +1537,11 @@ With more than 500 tables (`LARGE_LAYOUT`) ELK is asked for less. Up to that num
 When the tables don't all fit in the window even zoomed fully out (`MIN_ZOOM`, 0.1), the view no longer centres on all of them. It shows a window's worth from the top-left table of the largest group of tables joined by foreign keys (`fitArea` in `canvas/fit.ts`). This is used for the first view and after Auto-arrange. Otherwise all the tables are fitted, as before.
 
 **Rationale:** real schemas have short chains of keys, so the layout gives them a few columns of hundreds of tables each. One of 2,000 tables was 79,000 wide and 443,000 tall, with its lone tables in a row along the top and the rest in a tower on the right. Centred on that, the window showed none of them, and the canvas looked empty. The largest group is where most of the schema is, and the top left is where its layout starts.
+
+## Tables that an edit left as they were are found without turning them into text
+
+**Date & time:** 2026-12-17 20:19
+
+After an edit the canvas works out which tables changed by comparing each table's new view with its old one. It used to turn both into JSON text and compare the text. Now `sameData` in `canvas/use-stable-nodes.ts` walks both views and stops at the first value that differs, so it makes no text. It finds exactly the same tables as before.
+
+**Rationale:** on 2,000 tables the comparison took 29 to 65 ms per edit and now takes 25 to 37 ms, and a rename in the app takes about 35 to 60 ms less. A walk that skips the lists of keys was tried and was slower. Most of what is left is that each edit copies the whole schema, so every table's view is made and compared again; making an edit copy only what it changes is left for a later step.
