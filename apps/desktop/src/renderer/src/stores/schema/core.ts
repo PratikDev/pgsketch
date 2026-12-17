@@ -1,4 +1,5 @@
 import type { CastData, Introspection, SchemaModel } from '@pgsketch/core';
+import { produce } from 'immer';
 import type { StateCreator } from 'zustand';
 import type { SchemaStore } from '.';
 
@@ -38,9 +39,8 @@ export interface CoreSlice {
   clearStale: () => void;
   /**
    * Changes a copy of `desired` and makes it the new one. A copy per edit keeps every model the
-   * store has handed out unchanged, which the memoized diff relies on.
-   * shortcut: copies the whole model each time, switch to updating only what changed if a very
-   * large schema makes editing slow.
+   * store has handed out unchanged, which the memoized diff relies on. Only what `change` touches
+   * is copied: the rest stays the same objects, so the canvas can tell what is unchanged.
    */
   edit: (change: (desired: SchemaModel) => void) => void;
 }
@@ -77,8 +77,9 @@ export const createCoreSlice: StateCreator<SchemaStore, [], [], CoreSlice> = (
   markStale: () => set({ stale: true }),
   clearStale: () => set({ stale: false }),
   edit: (change) => {
-    const desired = structuredClone(get().desired);
-    change(desired);
+    const desired = produce(get().desired, (draft) => {
+      change(draft);
+    });
     set((s) => ({ desired, version: s.version + 1 }));
   },
 });
