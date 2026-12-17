@@ -1516,3 +1516,24 @@ The fingerprint query and the introspection share the SQL for why an index is re
 `useSchemas` merged the whole loaded schema with the edited one and then took the schemas from it. It now selects and merges only those two lists.
 
 **Rationale:** the schema picker of every table drawn in full uses it, so each of them merged all 24,000 columns again on every edit. With 2,000 tables a rename is shown about 0.04 seconds sooner for each table on the screen.
+
+## A quicker arrangement for large schemas
+
+**Date & time:** 2026-12-17 03:13
+
+With more than 500 tables (`LARGE_LAYOUT`) ELK is asked for less. Up to that number it is given exactly what it was, and takes under a second.
+
+- **It no longer finds a way for each line** (`POLYLINE`, not the default `ORTHOGONAL`). The canvas draws its own lines and only takes the places of the tables, so that was thrown away. It was most of the time on a realistic schema.
+- **The columns are kept from moving apart.** `POLYLINE` spaces them by how steep the lines are, times `edgeEdgeBetweenLayers`; at its default of 10 one schema became five times as wide. With 1 the columns are closer together than before where many lines run between them.
+- **It tries 2 times, not 7, to have fewer lines cross.** On smaller schemas that sometimes gave up to a fifth more crossings and saved nothing worth having, which is why they keep the 7.
+- **The ports are grouped by table once** in `toElkGraph`, which runs on the page's own thread and held it for 0.2 seconds.
+
+**Rationale:** the arrangement of 2,000 tables took about 8 seconds in the background and now takes 3.5 to 4.5, with about as many crossings and no overlaps. The settings were first picked on the made-up test schema, where the number of tries was most of the time; schemas shaped like real ones showed it was the lines.
+
+## The first view starts where the tables are, when they can't all be shown
+
+**Date & time:** 2026-12-17 11:23
+
+When the tables don't all fit in the window even zoomed fully out (`MIN_ZOOM`, 0.1), the view no longer centres on all of them. It shows a window's worth from the top-left table of the largest group of tables joined by foreign keys (`fitArea` in `canvas/fit.ts`). This is used for the first view and after Auto-arrange. Otherwise all the tables are fitted, as before.
+
+**Rationale:** real schemas have short chains of keys, so the layout gives them a few columns of hundreds of tables each. One of 2,000 tables was 79,000 wide and 443,000 tall, with its lone tables in a row along the top and the rest in a tower on the right. Centred on that, the window showed none of them, and the canvas looked empty. The largest group is where most of the schema is, and the top left is where its layout starts.
