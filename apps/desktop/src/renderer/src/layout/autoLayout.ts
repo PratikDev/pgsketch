@@ -1,5 +1,5 @@
 import ELK, { type ElkNode, type ElkPort } from 'elkjs/lib/elk-api';
-import type { Id } from '@pgsketch/core';
+import { groupBy, type Id } from '@pgsketch/core';
 
 export type Point = { x: number; y: number };
 
@@ -37,6 +37,21 @@ export interface LayoutLink {
 /** Runs the layout, wherever that is: in a worker in the app, in the same thread in a test. */
 export type LayoutRunner = (graph: ElkNode) => Promise<ElkNode>;
 
+/** With more tables than this, where a layout takes seconds, some of its work is cut short. */
+export const LARGE_LAYOUT = 500;
+
+/**
+ * Only where the tables go is used, as the canvas draws its own lines, so the time ELK takes to find
+ * a way for each line is wasted. `POLYLINE` barely looks for one, but it moves the columns apart by
+ * how steep the lines are, times this spacing: 1 leaves them about as far apart as they would be.
+ * It also tries fewer times (7 is the default) to have fewer lines cross.
+ */
+const LARGE_OPTIONS = {
+  'elk.edgeRouting': 'POLYLINE',
+  'elk.layered.spacing.edgeEdgeBetweenLayers': '1',
+  'elk.layered.thoroughness': '2',
+};
+
 /**
  * The graph ELK lays out: a node per table, and for each foreign key a port on the row of the
  * column it starts from (east side) and one on the row of the column it ends at (west side), so
@@ -69,7 +84,10 @@ export function toElkGraph(
       },
     };
   };
-  const ports = links.flatMap((l) => [port(l, 'from'), port(l, 'to')]);
+  const ports = groupBy(
+    links.flatMap((l) => [port(l, 'from'), port(l, 'to')]),
+    (p) => [p.owner],
+  );
   return {
     id: 'root',
     layoutOptions: {
@@ -77,13 +95,14 @@ export function toElkGraph(
       'elk.direction': 'RIGHT',
       'elk.spacing.nodeNode': '60',
       'elk.layered.spacing.nodeNodeBetweenLayers': '140',
+      ...(tables.length > LARGE_LAYOUT && LARGE_OPTIONS),
     },
     children: tables.map((t) => ({
       id: t.id,
       width: NODE_WIDTH,
       height: nodeHeight(t.columnIds.length),
       layoutOptions: { 'elk.portConstraints': 'FIXED_POS' },
-      ports: ports.filter((p) => p.owner === t.id).map((p) => p.port),
+      ports: (ports.get(t.id) ?? []).map((p) => p.port),
     })),
     edges: links.map((l) => ({
       id: l.id,

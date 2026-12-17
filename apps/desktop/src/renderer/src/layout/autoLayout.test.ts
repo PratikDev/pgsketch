@@ -2,6 +2,7 @@ import ELK from 'elkjs/lib/elk.bundled.js';
 import { describe, expect, test } from 'vitest';
 import {
   autoLayout,
+  LARGE_LAYOUT,
   NODE_WIDTH,
   nodeHeight,
   toElkGraph,
@@ -128,6 +129,25 @@ describe('autoLayout', () => {
     const p = await autoLayout(tables, links, run);
     expect(p.items!.x).toBeLessThan(p.invoices!.x);
     expect(p.invoices!.x).toBeLessThan(p.users!.x);
+  });
+
+  test('a large schema is laid out by the same rules: no overlaps, and keys running left to right', async () => {
+    const many = Array.from({ length: LARGE_LAYOUT + 1 }, (_, i) =>
+      table(`t${i}`, 2 + (i % 9)),
+    );
+    const keys = many
+      .slice(1)
+      .map((t, i) => link(`k${i}`, t.id, 1, `t${Math.floor(i / 3)}`, 0));
+    const p = await autoLayout(many, keys, run);
+    const boxes = many.map((t) => ({
+      ...p[t.id]!,
+      h: nodeHeight(t.columnIds.length),
+    }));
+    expect(
+      boxes.some((a, i) => boxes.slice(i + 1).some((b) => overlap(a, b))),
+    ).toBe(false);
+    for (const k of keys)
+      expect(p[k.fromTable]!.x).toBeLessThan(p[k.toTable]!.x);
   });
 
   test('copes with a table that points at itself, and with two keys between the same tables', async () => {
