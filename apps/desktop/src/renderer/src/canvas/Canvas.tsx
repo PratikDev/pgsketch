@@ -4,6 +4,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   ConnectionMode,
+  ControlButton,
   useReactFlow,
   useStore,
   useStoreApi,
@@ -59,6 +60,20 @@ const gridPosition = (index: number) => ({
  * called once the first fit is made, or the layout has failed and left them where they are. The
  * tables are still compact then, so it leaves room for the size they have when drawn in full.
  */
+/** Fits the view to these nodes, or to where the tables start when they can't all be shown (`fitArea`). */
+function useFitTables() {
+  const { fitBounds, getEdges } = useReactFlow<CanvasNode>();
+  const flow = useStoreApi();
+  return useCallback(
+    (nodes: CanvasNode[], options?: { duration: number }) => {
+      const { width, height } = flow.getState();
+      if (nodes.length > 0)
+        void fitBounds(fitArea(nodes, getEdges(), width, height), options);
+    },
+    [fitBounds, getEdges, flow],
+  );
+}
+
 function FitWhenLaidOut({
   status,
   onSettled,
@@ -66,39 +81,50 @@ function FitWhenLaidOut({
   status: LayoutStatus;
   onSettled: () => void;
 }) {
-  const { fitBounds, getNodes, getEdges } = useReactFlow<CanvasNode>();
-  const flow = useStoreApi();
+  const { getNodes } = useReactFlow<CanvasNode>();
+  const fit = useFitTables();
   const requests = useUiStore((s) => s.fitRequests);
   useEffect(() => {
     if (status === 'pending') return;
     // a frame later, when React Flow knows how large the canvas is and has the new places
     const frame = requestAnimationFrame(() => {
-      const nodes = getNodes().map((node) =>
-        node.type === 'compact'
-          ? { ...node, measured: sizeOf({ ...node, type: 'table' }) }
-          : node,
+      fit(
+        getNodes().map((node) =>
+          node.type === 'compact'
+            ? { ...node, measured: sizeOf({ ...node, type: 'table' }) }
+            : node,
+        ),
       );
-      const { width, height } = flow.getState();
-      if (nodes.length > 0)
-        void fitBounds(fitArea(nodes, getEdges(), width, height));
       onSettled();
     });
     return () => cancelAnimationFrame(frame);
-  }, [status, getNodes, getEdges, fitBounds, flow, onSettled]);
+  }, [status, getNodes, fit, onSettled]);
   // after the tables were arranged anew; a moment later, for React Flow to have the new places
   useEffect(() => {
     if (requests === 0) return;
-    const timer = setTimeout(() => {
-      const { width, height } = flow.getState();
-      const nodes = getNodes();
-      if (nodes.length > 0)
-        void fitBounds(fitArea(nodes, getEdges(), width, height), {
-          duration: 300,
-        });
-    }, 50);
+    const timer = setTimeout(() => fit(getNodes(), { duration: 300 }), 50);
     return () => clearTimeout(timer);
-  }, [requests, getNodes, getEdges, fitBounds, flow]);
+  }, [requests, getNodes, fit]);
   return null;
+}
+
+/** React Flow's own button, which would centre on all the tables, even when that shows none of them. */
+function FitViewButton() {
+  const { getNodes } = useReactFlow<CanvasNode>();
+  const fit = useFitTables();
+  return (
+    <ControlButton
+      className="react-flow__controls-fitview"
+      title="fit view"
+      aria-label="fit view"
+      onClick={() => fit(getNodes(), { duration: 300 })}
+    >
+      {/* React Flow's own icon, so the button looks as it did */}
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 30">
+        <path d="M3.692 4.63c0-.53.4-.938.939-.938h5.215V0H4.708C2.13 0 0 2.054 0 4.63v5.216h3.692V4.631zM27.354 0h-5.2v3.692h5.17c.53 0 .984.4.984.939v5.215H32V4.631A4.624 4.624 0 0027.354 0zm.954 24.83c0 .532-.4.94-.939.94h-5.215v3.768h5.215c2.577 0 4.631-2.13 4.631-4.707v-5.139h-3.692v5.139zm-23.677.94c-.531 0-.939-.4-.939-.94v-5.138H0v5.139c0 2.577 2.13 4.707 4.708 4.707h5.138V25.77H4.631z" />
+      </svg>
+    </ControlButton>
+  );
 }
 
 /** Every table of the loaded and the edited schema together, with a line for each foreign key. */
@@ -256,7 +282,9 @@ function CanvasContent() {
         <FkPopover anchor={fkAnchor} />
         <FitWhenLaidOut status={status} onSettled={onSettled} />
         <Background />
-        <Controls showInteractive={false} />
+        <Controls showInteractive={false} showFitView={false}>
+          <FitViewButton />
+        </Controls>
       </ReactFlow>
     </div>
   );
