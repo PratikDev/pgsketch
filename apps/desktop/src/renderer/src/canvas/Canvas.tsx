@@ -4,9 +4,9 @@ import {
   ReactFlow,
   ReactFlowProvider,
   ConnectionMode,
-  getNodesBounds,
   useReactFlow,
   useStore,
+  useStoreApi,
   type Connection,
   type EdgeMouseHandler,
   type NodeChange,
@@ -35,6 +35,7 @@ import {
 import { connectColumns, columnOfHandle } from './connect';
 import { foreignKeyEdges, foreignKeyStubs } from './edges';
 import { FkEdge, FkMarkers } from './FkEdge';
+import { fitArea, MIN_ZOOM } from './fit';
 import { tableViews, unionOf } from './model-view';
 import { createTableAt } from './new-table';
 import { sizeOf, type CanvasNode } from './node-geometry';
@@ -65,7 +66,8 @@ function FitWhenLaidOut({
   status: LayoutStatus;
   onSettled: () => void;
 }) {
-  const { fitView, fitBounds, getNodes } = useReactFlow<CanvasNode>();
+  const { fitBounds, getNodes, getEdges } = useReactFlow<CanvasNode>();
+  const flow = useStoreApi();
   const requests = useUiStore((s) => s.fitRequests);
   useEffect(() => {
     if (status === 'pending') return;
@@ -76,17 +78,26 @@ function FitWhenLaidOut({
           ? { ...node, measured: sizeOf({ ...node, type: 'table' }) }
           : node,
       );
-      if (nodes.length > 0) void fitBounds(getNodesBounds(nodes));
+      const { width, height } = flow.getState();
+      if (nodes.length > 0)
+        void fitBounds(fitArea(nodes, getEdges(), width, height));
       onSettled();
     });
     return () => cancelAnimationFrame(frame);
-  }, [status, getNodes, fitBounds, onSettled]);
+  }, [status, getNodes, getEdges, fitBounds, flow, onSettled]);
   // after the tables were arranged anew; a moment later, for React Flow to have the new places
   useEffect(() => {
     if (requests === 0) return;
-    const timer = setTimeout(() => void fitView({ duration: 300 }), 50);
+    const timer = setTimeout(() => {
+      const { width, height } = flow.getState();
+      const nodes = getNodes();
+      if (nodes.length > 0)
+        void fitBounds(fitArea(nodes, getEdges(), width, height), {
+          duration: 300,
+        });
+    }, 50);
     return () => clearTimeout(timer);
-  }, [requests, fitView]);
+  }, [requests, getNodes, getEdges, fitBounds, flow]);
   return null;
 }
 
@@ -238,7 +249,7 @@ function CanvasContent() {
         onNodesChange={onNodesChange}
         onNodeClick={onNodeClick}
         fitView
-        minZoom={0.1}
+        minZoom={MIN_ZOOM}
         onlyRenderVisibleElements
       >
         <FkMarkers />
