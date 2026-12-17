@@ -1545,3 +1545,13 @@ When the tables don't all fit in the window even zoomed fully out (`MIN_ZOOM`, 0
 After an edit the canvas works out which tables changed by comparing each table's new view with its old one. It used to turn both into JSON text and compare the text. Now `sameData` in `canvas/use-stable-nodes.ts` walks both views and stops at the first value that differs, so it makes no text. It finds exactly the same tables as before.
 
 **Rationale:** on 2,000 tables the comparison took 29 to 65 ms per edit and now takes 25 to 37 ms, and a rename in the app takes about 35 to 60 ms less. A walk that skips the lists of keys was tried and was slower. Most of what is left is that each edit copies the whole schema, so every table's view is made and compared again; making an edit copy only what it changes is left for a later step.
+
+## An edit copies only what it changes, and a table's view is made again only when it changed
+
+**Date & time:** 2026-12-17 21:17
+
+`edit` in the schema store makes the new `desired` with immer's `produce` instead of `structuredClone`. The 26 edit actions are unchanged: they still change a draft of the whole model, and immer copies only the objects they touch. Every other table, column and constraint is the same object as before. immer also freezes what it makes, so a model the store has handed out can't be changed by mistake.
+
+`tableViews` keeps the last view of each table with what it was made from (`inputsOf`): its own objects, the columns, tables and schemas its foreign keys point at, the names the database would give its indexes and constraints, and the status and first error of each. When all of them are the same as before, the last view is used again, and the canvas sees it is unchanged without comparing. A test makes 400 edits of every kind and checks each view against one made anew.
+
+**Rationale:** with 2,000 tables, copying the whole model and making every view again was about a third of each edit. A rename in the app went from about 700 to 610 ms on the made-up schema and from 425 to 340 ms on the realistic one. immer is the usual way to do this (it is what zustand's own middleware uses); writing our own copy-on-write or rewriting the 26 actions by hand was more code to get wrong. What `inputsOf` lists must cover all that `tableViews` and `footerOf` read: a view made from something not listed would not be redrawn when it changes.
