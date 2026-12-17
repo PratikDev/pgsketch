@@ -17,12 +17,26 @@ export function tableOfEdit(
   );
 }
 
+type Data = CanvasNode['data'] | Data[] | string | number | boolean | null;
+
+/** Whether two views hold the same values; it stops at the first that differs, and makes nothing. */
+function sameData(a: Data, b: Data): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  if (keys.length !== Object.keys(b).length) return false;
+  const x = a as Record<string, Data>;
+  const y = b as Record<string, Data>;
+  return keys.every((key) => sameData(x[key] ?? null, y[key] ?? null));
+}
+
 const sameNode = (a: CanvasNode, b: CanvasNode): boolean =>
   a.type === b.type &&
   a.position.x === b.position.x &&
   a.position.y === b.position.y &&
   // an edit makes every view anew, though it changes only one or two of them
-  (a.data === b.data || JSON.stringify(a.data) === JSON.stringify(b.data));
+  sameData(a.data, b.data);
 
 /**
  * The nodes as React Flow should get them: one that did not change is the same object as before,

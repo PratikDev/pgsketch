@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 import { fixtureModel } from '@/test-model';
-import { tableViews } from './model-view';
+import { tableViews, type TableView } from './model-view';
 import { handlesOf, sizeOf, type CanvasNode } from './node-geometry';
 import { tableOfEdit, useStableNodes } from './use-stable-nodes';
 
@@ -43,6 +43,30 @@ describe('useStableNodes', () => {
     rerender({ nodes: edited, edited: null });
     expect(result.current.nodes[0]).toBe(before[0]);
     expect(result.current.nodes[1]!.data).toHaveProperty('name', 'renamed');
+  });
+
+  test('a node with a change deep inside one of its columns is a new one', () => {
+    const { result, rerender } = setup(nodesOf('table'));
+    const before = result.current.nodes;
+    const edited = nodesOf('table');
+    const i = edited.findIndex((n) => (n.data as TableView).columns.length);
+    const view = edited[i]!.data as TableView;
+    const [first, ...rest] = view.columns;
+    edited[i] = {
+      ...edited[i],
+      data: {
+        ...view,
+        columns: [
+          { ...first!, state: { ...first!.state, error: 'wrong' } },
+          ...rest,
+        ],
+      },
+    } as CanvasNode;
+    rerender({ nodes: edited, edited: null });
+    expect(result.current.nodes[i]).not.toBe(before[i]);
+    expect(
+      result.current.nodes.filter((n, j) => j !== i && n !== before[j]),
+    ).toEqual([]);
   });
 
   test('a measured size is kept, until the table takes its other form', () => {
