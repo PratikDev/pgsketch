@@ -253,7 +253,8 @@ function CanvasContent() {
     [farAway, screenToFlowPosition],
   );
   return (
-    <div data-layout={status} className="h-full w-full">
+    // pending until the first fit too, as the zoom before it says nothing
+    <div data-layout={settled ? status : 'pending'} className="h-full w-full">
       <ReactFlow
         nodes={nodes}
         edges={edges}
