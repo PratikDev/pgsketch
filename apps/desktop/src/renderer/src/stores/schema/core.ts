@@ -1,4 +1,5 @@
 import type { CastData, Introspection, SchemaModel } from '@pgsketch/core';
+import { produce } from 'immer';
 import type { StateCreator } from 'zustand';
 import type { SchemaStore } from '.';
 
@@ -15,7 +16,10 @@ export const emptyModel = (): SchemaModel => ({
 export interface CoreSlice {
   /** Exactly what was loaded. */
   baseline: SchemaModel;
-  /** The baseline with the user's edits; the diff is always `diff(baseline, desired)`. */
+  /**
+   * The baseline with the user's edits; the diff is always `diff(baseline, desired)`. Until the first
+   * edit it is the baseline itself, so it must only be changed through `edit`.
+   */
   desired: SchemaModel;
   casts: CastData | null;
   /** The fingerprint of `baseline`, from the snapshot it was read in. */
@@ -35,9 +39,8 @@ export interface CoreSlice {
   clearStale: () => void;
   /**
    * Changes a copy of `desired` and makes it the new one. A copy per edit keeps every model the
-   * store has handed out unchanged, which the memoized diff relies on.
-   * shortcut: copies the whole model each time, switch to updating only what changed if a very
-   * large schema makes editing slow.
+   * store has handed out unchanged, which the memoized diff relies on. Only what `change` touches
+   * is copied: the rest stays the same objects, so the canvas can tell what is unchanged.
    */
   edit: (change: (desired: SchemaModel) => void) => void;
 }
@@ -55,7 +58,7 @@ export const createCoreSlice: StateCreator<SchemaStore, [], [], CoreSlice> = (
   load: ({ model, casts, fingerprint }) =>
     set({
       baseline: model,
-      desired: structuredClone(model),
+      desired: model,
       casts,
       loadedFingerprint: fingerprint,
       stale: false,
@@ -65,7 +68,7 @@ export const createCoreSlice: StateCreator<SchemaStore, [], [], CoreSlice> = (
   adopt: ({ model, casts, fingerprint }) =>
     set((s) => ({
       baseline: model,
-      desired: structuredClone(model),
+      desired: model,
       casts,
       loadedFingerprint: fingerprint,
       stale: false,
@@ -74,8 +77,9 @@ export const createCoreSlice: StateCreator<SchemaStore, [], [], CoreSlice> = (
   markStale: () => set({ stale: true }),
   clearStale: () => set({ stale: false }),
   edit: (change) => {
-    const desired = structuredClone(get().desired);
-    change(desired);
+    const desired = produce(get().desired, (draft) => {
+      change(draft);
+    });
     set((s) => ({ desired, version: s.version + 1 }));
   },
 });

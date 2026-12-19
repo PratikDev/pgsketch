@@ -22,10 +22,31 @@ function setup(interval = 1000) {
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
 describe('startPoller', () => {
-  test('reads once at the start, and says nothing about it', async () => {
+  test('reads nothing at the start, and says nothing about the first reading', async () => {
     const { state, onChange, poller } = setup();
-    await poller.ready;
+    await tick(999);
+    expect(state.reads).toBe(0);
+    await tick(1);
     expect(state.reads).toBe(1);
+    expect(onChange).not.toHaveBeenCalled();
+    poller.stop();
+  });
+
+  test('a change between the load and the first reading is seen', async () => {
+    const { state, onChange, poller } = setup();
+    poller.seen('a');
+    state.value = 'b';
+    await tick(1000);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    poller.stop();
+  });
+
+  test('a change that a later load has read already is not told again', async () => {
+    const { state, onChange, poller } = setup();
+    await tick(1000);
+    state.value = 'b';
+    poller.seen('b');
+    await tick(2000);
     expect(onChange).not.toHaveBeenCalled();
     poller.stop();
   });
@@ -33,7 +54,7 @@ describe('startPoller', () => {
   test('reads again after each interval, and says nothing while it stays the same', async () => {
     const { state, onChange, poller } = setup();
     await tick(3500);
-    expect(state.reads).toBe(4);
+    expect(state.reads).toBe(3);
     expect(onChange).not.toHaveBeenCalled();
     poller.stop();
   });

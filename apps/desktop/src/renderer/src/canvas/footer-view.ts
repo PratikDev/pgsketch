@@ -5,6 +5,7 @@ import type {
   SchemaModel,
   UnmodeledKind,
 } from '@pgsketch/core';
+import { modelIndex } from './model-index';
 import { stateOf, type ObjectState, type StateSources } from './object-state';
 
 export interface IndexView {
@@ -59,6 +60,8 @@ export function footerOf(
   tableId: Id,
   sources?: StateSources,
 ): FooterView {
+  const { indexesByTable, constraintsByTable, unmodeledByTable } =
+    modelIndex(model);
   const columnName = (id: Id) => model.columns[id]?.name ?? id;
   const named = <T extends { id: Id; name: string }>(
     object: T,
@@ -68,8 +71,7 @@ export function footerOf(
     stateOf(id, readOnly, sources);
 
   return {
-    indexes: Object.values(model.indexes)
-      .filter((i) => i.tableId === tableId)
+    indexes: (indexesByTable.get(tableId) ?? [])
       .map((i) => ({
         id: i.id,
         name: named(i, sources?.named?.indexes),
@@ -79,10 +81,8 @@ export function footerOf(
         state: state(i.id, i.readOnly),
       }))
       .sort(byName),
-    constraints: Object.values(model.constraints)
-      .filter(
-        (c) => c.tableId === tableId && (c.kind === 'check' || c.readOnly),
-      )
+    constraints: (constraintsByTable.get(tableId) ?? [])
+      .filter((c) => c.kind === 'check' || c.readOnly)
       .map((c) => ({
         id: c.id,
         name: named(c, sources?.named?.constraints),
@@ -93,8 +93,8 @@ export function footerOf(
       }))
       .sort(byName),
     // a sequence behind an identity or serial column is the column's own
-    unmodeled: Object.values(model.unmodeled)
-      .filter((u) => u.tableIds.includes(tableId) && u.kind !== 'sequence')
+    unmodeled: (unmodeledByTable.get(tableId) ?? [])
+      .filter((u) => u.kind !== 'sequence')
       .map(({ kind, name }) => ({ kind, name }))
       .sort(byName),
   };

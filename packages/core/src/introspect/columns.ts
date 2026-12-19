@@ -62,23 +62,28 @@ export function toColumn(row: ColumnRow): Column {
   };
 }
 
-const notNullConstraint = (condition: string) =>
-  `EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = a.attrelid AND k.contype = 'n'
-     AND a.attnum = ANY (k.conkey) AND ${condition})`;
-
 export async function introspectColumns(query: Query): Promise<Column[]> {
+  // comments and NOT NULL constraints are joined: looking them up for each column is slow with many
   const rows = await query<ColumnRow>(
     `SELECT a.attrelid AS table_oid, a.attnum, a.attname AS name,
             format_type(a.atttypid, a.atttypmod) AS type, a.attnotnull AS not_null,
             pg_get_expr(d.adbin, d.adrelid) AS default_expr,
             a.attidentity AS identity, a.attgenerated AS generated,
-            col_description(a.attrelid, a.attnum) AS comment,
+            m.description AS comment,
             ${tableReasonSql('t')} AS table_reason,
-            ${notNullConstraint('NOT k.convalidated')} AS not_null_not_valid,
-            ${notNullConstraint('k.connoinherit')} AS not_null_no_inherit
+            COALESCE(nn.not_valid, false) AS not_null_not_valid,
+            COALESCE(nn.no_inherit, false) AS not_null_no_inherit
        FROM pg_attribute a
        JOIN pg_class t ON t.oid = a.attrelid
        LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+       LEFT JOIN pg_description m
+              ON m.classoid = 'pg_class'::regclass AND m.objoid = a.attrelid AND m.objsubid = a.attnum
+       LEFT JOIN (SELECT k.conrelid, u.attnum, bool_or(NOT k.convalidated) AS not_valid,
+                         bool_or(k.connoinherit) AS no_inherit
+                    FROM pg_constraint k, unnest(k.conkey) AS u(attnum)
+                   WHERE k.contype = 'n'
+                   GROUP BY k.conrelid, u.attnum) nn
+              ON nn.conrelid = a.attrelid AND nn.attnum = a.attnum
       WHERE a.attnum > 0 AND NOT a.attisdropped AND ${userTableSql('t')}
       ORDER BY a.attrelid, a.attnum`,
   );

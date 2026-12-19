@@ -1420,3 +1420,146 @@ The README and the download page have a "Try with a sample database" block: one 
 - **In the foreground with `--rm`,** so a failed download is visible and Ctrl+C removes everything.
 
 **Rationale:** people who install PGSketch should not have to try it on a work database first.
+
+## Drawing only what changed on the canvas
+
+**Date & time:** 2026-12-15 21:08
+
+Three changes to how the canvas gives its tables to React Flow (`use-stable-nodes.ts`, `node-geometry.ts`).
+
+- **A table that did not change keeps its node object, and every node carries its size and line ends.** React Flow hides and measures a node again when it gets a new object without a size, which happened to every table on each step of a drag. The sizes and ends are worked out from the fixed row heights, so a table that has never been drawn has them too. The constants in `autoLayout.ts` must keep matching the CSS.
+- **Only the tables on the screen are drawn** (`onlyRenderVisibleElements`), and the one being edited, so moving the canvas does not lose what is being typed. It is marked as `dragging`, the one thing React Flow always draws. An opened footer closes when its table leaves the screen.
+- **Tables are compact until the first fit.** The zoom is 1 before it, so a large schema was drawn in full and then at once again as compact.
+
+**Rationale:** with 50 tables, one step of a drag took about 1.3 seconds, and opening 200 took about 13. Both are now well under a second.
+
+## Looking up what belongs to a table once per model
+
+**Date & time:** 2026-12-16 21:34
+
+`modelIndex` (`canvas/model-index.ts`) goes through a model once and keeps the columns, constraints, indexes and dependent objects of each table, and the columns each foreign key column points at. `tableViews`, `footerOf` and `foreignKeyStubs` read from it.
+
+- **It is remembered per model in a `WeakMap`,** as `derived` already does, so nothing has to pass it around. This relies on an edit making a new model; one changed in place would keep its old index. The first validation error of each object is remembered the same way, per list of errors.
+- **`groupBy` is in core,** because the diff and the validation need the same grouping.
+
+**Rationale:** every table searched all columns, constraints and indexes, and every column all foreign keys. With 2,000 tables and 24,000 columns, opening the schema took about 36 seconds and each edit about 38; they now take about 14 and 12. The rest is mostly the diff and the validation.
+
+## Checking foreign keys against the keys of one table
+
+**Date & time:** 2026-12-16 22:26
+
+The diff and the validation went through every constraint and index of the schema for each foreign key. Both now group the keys by table once per run.
+
+- **The diff lists only the keys that were dropped or changed** (`lostKeys` in `diff/fk-keys.ts`), which is none for most edits, and looks for each foreign key's table in it.
+- **The validation lists the keys a foreign key can point at** (`keysByTable` in `model/validate.ts`).
+
+**Rationale:** with 2,000 tables and 3,000 foreign keys the diff and the validation took about 7 seconds each on every edit, and now take about 0.1 each. Opening that schema went from about 14 seconds to 5, and an edit from about 12 to 0.8.
+
+## Foreign key lines stay the same list during a drag
+
+**Date & time:** 2026-12-16 23:32
+
+React Flow goes through every edge again whenever it gets a new list of them, and the canvas made one on each step of a drag. `foreignKeyEdges` now makes both edges of each key once per edit, one for each side the line can leave from, and returns a function that picks one by where the tables are. It returns the same list until a line changes sides. `foreignKeyStubs` does the same: its lines never change in a drag, only the places of its nodes.
+
+**Rationale:** the first idea was to keep the dragged table's place out of the layout store until it is dropped. Lines must still change sides during the drag, though, so that would need a second source of positions. This keeps one. With 2,000 tables a drag went from about 40 frames a second to 60.
+
+## The poller starts from the fingerprint of the load
+
+**Date & time:** 2026-12-17 00:32
+
+The poller read the fingerprint as soon as a database was opened, on the connection the schema is loaded on, so the load waited for it. Its first reading is now made after the interval, like the others, and `schema.load` gives it the fingerprint it has just read (`Poller.seen`), which the next reading is compared with.
+
+- **Every load does this, not only the first.** A change that a reload has already read isn't told again, which used to make the Editor load once more for nothing.
+- **If no load has been seen by the first reading,** because it failed or takes longer than the interval, that reading is only remembered, as before.
+
+**Rationale:** with 2,000 tables the reading took about 0.6 seconds, and opening the schema went from about 4.6 seconds to 4.0. A change between the load and the first reading is now seen by the poller too, as it has something to compare with.
+
+## Reading columns, constraints and indexes with fewer lookups
+
+**Date & time:** 2026-12-17 01:00
+
+The three slowest queries of a load looked things up again for every row, or worked out things that were then thrown away. What they return is the same, except that a definition is no longer sent for an index that can be edited, which never kept it.
+
+- **Columns:** comments and NOT NULL constraints (Postgres 18) are joined once, not looked up for each column.
+- **Constraints:** why an index is read-only is only worked out for primary and unique keys. A foreign key has the index it points at, so it was worked out for each of those too, and ignored. The columns of `ON DELETE SET NULL (...)` are only looked for where the action can have them.
+- **Indexes:** the definition is only made for a read-only index, and `NULLS NOT DISTINCT` is only looked for on a unique one.
+- **The definition of a constraint is still made for each of them.** Which ones are read-only is decided in `toConstraint`, and repeating that rule in SQL would save about 0.03 seconds.
+
+**Rationale:** with 2,000 tables and 24,000 columns, reading the schema went from about 1.6 seconds to 1.0, half of which is the fingerprint. The old and new results were compared on that schema and on one with 20 kinds of read-only object, on Postgres 14, 15, 16 and 18.
+
+## A faster fingerprint with the same value
+
+**Date & time:** 2026-12-17 01:32
+
+The fingerprint query and the introspection share the SQL for why an index is read-only, and now also the one for the columns of `ON DELETE SET NULL (...)` (`setColumnsSql`). Both are cheaper.
+
+- **Operator classes that aren't the default are listed once** and compared with those of each index, not looked up for each. The order of the columns is checked without going through them one by one.
+- **The set columns are only read where the action can have them,** as the introspection already did.
+- **The value must not change.** Saved edits are kept with it and are thrown away when it differs, so a new version of the app that gave another value would lose them. This is why the definition of every index and constraint is still made for it, which is much of what is left. The value was compared with that of v0.1.1 on Postgres 14 to 18.
+
+**Rationale:** with 2,000 tables the fingerprint went from about 0.52 seconds to 0.38, and the whole reading of the schema from 1.03 to 0.82. The poller runs the same query every few seconds. The other idea was to send the tables first and the fingerprint after them, but then restoring and saving edits, Generate SQL and the poller would each have to handle a schema without one.
+
+## The edited schema is the loaded one until the first edit
+
+**Date & time:** 2026-12-17 02:04
+
+`load` and `adopt` copied the schema they were given, to have one to edit. They now keep the same model as `baseline` and `desired`, and `unionOf` gives it back as it is when the two are one.
+
+- **Nothing may change a model in place.** Every edit goes through `edit`, which makes its own copy first. This was already needed for what is remembered per model. It was checked by freezing every model in the store and running the component and e2e tests.
+
+**Rationale:** the copy was never used by itself. With 2,000 tables, opening the schema went from about 3.27 seconds to 3.10.
+
+## The list of schemas only merges the schemas
+
+**Date & time:** 2026-12-17 02:30
+
+`useSchemas` merged the whole loaded schema with the edited one and then took the schemas from it. It now selects and merges only those two lists.
+
+**Rationale:** the schema picker of every table drawn in full uses it, so each of them merged all 24,000 columns again on every edit. With 2,000 tables a rename is shown about 0.04 seconds sooner for each table on the screen.
+
+## A quicker arrangement for large schemas
+
+**Date & time:** 2026-12-17 03:13
+
+With more than 500 tables (`LARGE_LAYOUT`) ELK is asked for less. Up to that number it is given exactly what it was, and takes under a second.
+
+- **It no longer finds a way for each line** (`POLYLINE`, not the default `ORTHOGONAL`). The canvas draws its own lines and only takes the places of the tables, so that was thrown away. It was most of the time on a realistic schema.
+- **The columns are kept from moving apart.** `POLYLINE` spaces them by how steep the lines are, times `edgeEdgeBetweenLayers`; at its default of 10 one schema became five times as wide. With 1 the columns are closer together than before where many lines run between them.
+- **It tries 2 times, not 7, to have fewer lines cross.** On smaller schemas that sometimes gave up to a fifth more crossings and saved nothing worth having, which is why they keep the 7.
+- **The ports are grouped by table once** in `toElkGraph`, which runs on the page's own thread and held it for 0.2 seconds.
+
+**Rationale:** the arrangement of 2,000 tables took about 8 seconds in the background and now takes 3.5 to 4.5, with about as many crossings and no overlaps. The settings were first picked on the made-up test schema, where the number of tries was most of the time; schemas shaped like real ones showed it was the lines.
+
+## The first view starts where the tables are, when they can't all be shown
+
+**Date & time:** 2026-12-17 11:23
+
+When the tables don't all fit in the window even zoomed fully out (`MIN_ZOOM`, 0.1), the view no longer centres on all of them. It shows a window's worth from the top-left table of the largest group of tables joined by foreign keys (`fitArea` in `canvas/fit.ts`). This is used for the first view and after Auto-arrange. Otherwise all the tables are fitted, as before.
+
+**Rationale:** real schemas have short chains of keys, so the layout gives them a few columns of hundreds of tables each. One of 2,000 tables was 79,000 wide and 443,000 tall, with its lone tables in a row along the top and the rest in a tower on the right. Centred on that, the window showed none of them, and the canvas looked empty. The largest group is where most of the schema is, and the top left is where its layout starts.
+
+## Tables that an edit left as they were are found without turning them into text
+
+**Date & time:** 2026-12-17 20:19
+
+After an edit the canvas works out which tables changed by comparing each table's new view with its old one. It used to turn both into JSON text and compare the text. Now `sameData` in `canvas/use-stable-nodes.ts` walks both views and stops at the first value that differs, so it makes no text. It finds exactly the same tables as before.
+
+**Rationale:** on 2,000 tables the comparison took 29 to 65 ms per edit and now takes 25 to 37 ms, and a rename in the app takes about 35 to 60 ms less. A walk that skips the lists of keys was tried and was slower. Most of what is left is that each edit copies the whole schema, so every table's view is made and compared again; making an edit copy only what it changes is left for a later step.
+
+## An edit copies only what it changes, and a table's view is made again only when it changed
+
+**Date & time:** 2026-12-17 21:17
+
+`edit` in the schema store makes the new `desired` with immer's `produce` instead of `structuredClone`. The 26 edit actions are unchanged: they still change a draft of the whole model, and immer copies only the objects they touch. Every other table, column and constraint is the same object as before. immer also freezes what it makes, so a model the store has handed out can't be changed by mistake.
+
+`tableViews` keeps the last view of each table with what it was made from (`inputsOf`): its own objects, the columns, tables and schemas its foreign keys point at, the names the database would give its indexes and constraints, and the status and first error of each. When all of them are the same as before, the last view is used again, and the canvas sees it is unchanged without comparing. A test makes 400 edits of every kind and checks each view against one made anew.
+
+**Rationale:** with 2,000 tables, copying the whole model and making every view again was about a third of each edit. A rename in the app went from about 700 to 610 ms on the made-up schema and from 425 to 340 ms on the realistic one. immer is the usual way to do this (it is what zustand's own middleware uses); writing our own copy-on-write or rewriting the 26 actions by hand was more code to get wrong. What `inputsOf` lists must cover all that `tableViews` and `footerOf` read: a view made from something not listed would not be redrawn when it changes.
+
+## The fit view button shows where the tables start, as the first view does
+
+**Date & time:** 2026-12-17 23:03
+
+React Flow's fit view button is hidden (`showFitView={false}`) and one of ours is in its place, with the same name, class and icon. It fits the view with `fitArea`, as the first view and Auto-arrange do; all three use one hook, `useFitTables` in `Canvas.tsx`.
+
+**Rationale:** React Flow's button always centres on all the tables. When they don't fit in the window even zoomed fully out, as with 2,000 tables, that showed an empty canvas. Its button can't be given another way to fit, only options for the same one, so it is replaced. It keeps React Flow's look, and the name the tests find it by.

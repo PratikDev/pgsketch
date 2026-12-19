@@ -44,7 +44,7 @@ const watch = async () => {
     onChange,
     100,
   );
-  await poller.ready;
+  poller.seen(await fingerprint(connection.query));
   return { onChange, poller };
 };
 

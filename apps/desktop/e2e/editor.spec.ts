@@ -46,6 +46,9 @@ test('every table of the fixture appears on the canvas as a node, with its colum
   for (const name of ['public.users', 'billing.invoices', 'billing.line_items'])
     await expect(window.getByRole('region', { name })).toBeVisible();
 
+  // the three fit this window only as compact nodes, so each is zoomed to for its columns
+  await expect(window.locator('[data-layout="ready"]')).toHaveCount(1);
+  await showTable(window, 'public.users');
   const users = window.getByRole('region', { name: 'public.users' });
   await expect(users.getByRole('listitem')).toHaveCount(5);
   await expect(
@@ -55,8 +58,10 @@ test('every table of the fixture appears on the canvas as a node, with its colum
   await expect(users.getByText("= 'active'::public.user_status")).toBeVisible();
 
   // a foreign key shows the schema only when it points at another one
+  await showTable(window, 'billing.line_items');
   const items = window.getByRole('region', { name: 'billing.line_items' });
   await expect(items.getByText('→ invoices.id')).toBeVisible();
+  await showTable(window, 'billing.invoices');
   const invoices = window.getByRole('region', { name: 'billing.invoices' });
   await expect(invoices.getByText('→ public.users.id')).toBeVisible();
   await app.close();
@@ -275,13 +280,15 @@ test('selecting text in the input does not move the node, and Backspace does not
   // Backspace edits the text, and the table stays
   await window.keyboard.press('Backspace');
   await expect(input).toHaveValue('');
-  await expect(window.locator('.react-flow__node')).toHaveCount(3);
+  await expect(window.getByRole('region', { name: table })).toBeVisible();
   await window.keyboard.press('Escape');
 
   // and with the table itself selected, neither key removes it
   await window.getByRole('region', { name: table }).locator('header').click();
   await window.keyboard.press('Backspace');
   await window.keyboard.press('Delete');
+  // only the tables on the screen are drawn, so all of them are brought onto it to be counted
+  await window.getByRole('button', { name: 'fit view' }).click();
   await expect(window.locator('.react-flow__node')).toHaveCount(3);
   await app.close();
 });
@@ -767,7 +774,8 @@ test('dragging from one row to another makes a foreign key, to its own table too
   const { app, window } = await openEditor('billing.line_items');
   const table = 'billing.line_items';
   const edges = window.locator('.react-flow__edge');
-  await expect(edges).toHaveCount(3);
+  // the third key is from users to itself, which is off the screen and so not drawn
+  await expect(edges).toHaveCount(2);
 
   // invoice_id and id are both integers, and id is the key of its table: a key to itself
   const rows = window
@@ -776,10 +784,10 @@ test('dragging from one row to another makes a foreign key, to its own table too
   const idRow = rows.first(); // a read-only column: its name is not a button
   const invoiceId = rowOf(window, table, 'invoice_id');
   await dragBetweenRows(window, invoiceId, idRow);
-  await expect(edges).toHaveCount(4);
+  await expect(edges).toHaveCount(3);
   await expect(
     window.locator('.react-flow__edge g[data-self-reference="true"]'),
-  ).toHaveCount(2);
+  ).toHaveCount(1);
   await expect(
     invoiceId.getByTitle('Foreign key to line_items.id'),
   ).toBeVisible();
@@ -790,7 +798,7 @@ test('dragging from one row to another makes a foreign key, to its own table too
   await expect(window.locator('[data-sonner-toast]')).toContainText(
     'types are incompatible',
   );
-  await expect(edges).toHaveCount(4);
+  await expect(edges).toHaveCount(3);
   await expect(window.getByText('1 change', { exact: true })).toBeVisible();
   await app.close();
 });
@@ -1599,7 +1607,8 @@ test('Generate SQL shows the SQL and its risks, and makes it again as the edits 
   ).toBeVisible();
   await expect(text).toContainText('-- WARNING (breaks app code)');
 
-  // another edit while it is open: the SQL follows
+  // another edit while it is open: the SQL follows (the panel covers where the table was)
+  await showTable(window, table);
   await rowOf(window, table, 'issued')
     .getByRole('button', { name: 'issued', exact: true })
     .click();

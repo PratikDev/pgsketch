@@ -1,11 +1,12 @@
-import type { Edge, Node } from '@xyflow/react';
-import type { Constraint, Id, SchemaModel } from '@pgsketch/core';
 import {
   HEADER_HEIGHT,
   NODE_WIDTH,
   PADDING,
   ROW_HEIGHT,
 } from '@/layout/autoLayout';
+import type { Constraint, Id, SchemaModel } from '@pgsketch/core';
+import type { Edge, Node } from '@xyflow/react';
+import { modelIndex } from './model-index';
 
 export type FkEdgeData = {
   selfReference: boolean;
@@ -46,19 +47,24 @@ function endsOf(
 const isVisible = (visible: ReadonlySet<Id> | undefined, id: Id): boolean =>
   visible === undefined || visible.has(id);
 
+type XPositions = Record<Id, { x: number }>;
+
 /**
  * One edge for each foreign key between tables that are drawn (all of them, unless `visible` says
  * which are), from the column it starts at to the one it points at (the first pair of a composite
  * key). The line leaves the side of the table that faces the other table, and a foreign key to its
  * own table leaves and returns on the right, which draws as a loop.
+ *
+ * Only that side depends on where the tables are, so both edges of a key are made here, once, and
+ * the function this returns picks one for each key. It returns the same list until a line changes
+ * sides: React Flow looks through every edge again when it gets a new list, on each step of a drag.
  */
 export function foreignKeyEdges(
   model: SchemaModel,
-  positions: Record<Id, { x: number }>,
   visible?: ReadonlySet<Id>,
   removed: ReadonlySet<Id> = new Set(),
-): FkEdgeType[] {
-  return Object.values(model.constraints).flatMap((constraint) => {
+): (positions: XPositions) => FkEdgeType[] {
+  const lines = Object.values(model.constraints).flatMap((constraint) => {
     const ends = endsOf(model, constraint);
     if (
       !ends ||
@@ -68,25 +74,33 @@ export function foreignKeyEdges(
       return [];
     const { key, from, to } = ends;
     const selfReference = key.tableId === key.refTableId;
-    const forward =
-      selfReference ||
-      (positions[key.tableId]?.x ?? 0) <= (positions[key.refTableId]?.x ?? 0);
-    return [
-      {
-        id: key.id,
-        type: 'fk' as const,
-        source: key.tableId,
-        target: key.refTableId,
-        sourceHandle: handleId(from, forward ? 'right' : 'left', 'source'),
-        targetHandle: handleId(
-          to,
-          selfReference ? 'right' : forward ? 'left' : 'right',
-          'target',
-        ),
-        data: { selfReference, removed: removed.has(key.id) },
-      },
-    ];
+    const edge = (forward: boolean): FkEdgeType => ({
+      id: key.id,
+      type: 'fk',
+      source: key.tableId,
+      target: key.refTableId,
+      sourceHandle: handleId(from, forward ? 'right' : 'left', 'source'),
+      targetHandle: handleId(
+        to,
+        selfReference || !forward ? 'right' : 'left',
+        'target',
+      ),
+      data: { selfReference, removed: removed.has(key.id) },
+    });
+    return [{ key, forward: edge(true), backward: edge(false) }];
   });
+
+  let last: FkEdgeType[] = [];
+  return (positions) => {
+    const edges = lines.map(({ key, forward, backward }) =>
+      // a table is level with itself, so a foreign key to its own table is always forward
+      (positions[key.tableId]?.x ?? 0) <= (positions[key.refTableId]?.x ?? 0)
+        ? forward
+        : backward,
+    );
+    if (edges.some((edge, i) => edge !== last[i])) last = edges;
+    return last;
+  };
 }
 
 export type StubNodeType = Node<{ label: string }, 'stub'>;
@@ -102,14 +116,19 @@ const STUB_GAP = 60;
  * For a foreign key from a drawn table to one that isn't (its schema is hidden): a small node
  * beside the key's row, named for the table it points at, and the line to it. A key the other way
  * round, from a hidden table to a drawn one, has no line: its table isn't there to start it.
+ *
+ * Only the places of the nodes depend on where the tables are, so `nodesAt` gives those.
  */
 export function foreignKeyStubs(
   model: SchemaModel,
-  placed: Record<Id, { x: number; y: number }>,
   visible: ReadonlySet<Id>,
-): { nodes: StubNodeType[]; edges: FkEdgeType[] } {
-  const nodes: StubNodeType[] = [];
+): {
+  nodesAt: (placed: Record<Id, { x: number; y: number }>) => StubNodeType[];
+  edges: FkEdgeType[];
+} {
+  const stubs: { tableId: Id; row: number; node: StubNodeType }[] = [];
   const edges: FkEdgeType[] = [];
+  const { columnsByTable } = modelIndex(model);
   for (const constraint of Object.values(model.constraints)) {
     const ends = endsOf(model, constraint);
     if (
@@ -120,30 +139,24 @@ export function foreignKeyStubs(
       continue;
     const { key, from } = ends;
     const target = model.tables[key.refTableId]!;
-    const row = Object.values(model.columns)
-      .filter((c) => c.tableId === key.tableId)
-      .sort((a, b) => a.position - b.position)
-      .findIndex((c) => c.id === from);
-    const table = placed[key.tableId] ?? { x: 0, y: 0 };
+    const row = (columnsByTable.get(key.tableId) ?? []).findIndex(
+      (c) => c.id === from,
+    );
     const id = `stub:${key.id}`;
-    nodes.push({
-      id,
-      type: 'stub',
-      position: {
-        x: table.x + NODE_WIDTH + STUB_GAP,
-        y:
-          table.y +
-          HEADER_HEIGHT +
-          PADDING / 2 +
-          row * ROW_HEIGHT +
-          (ROW_HEIGHT - STUB_HEIGHT) / 2,
+    stubs.push({
+      tableId: key.tableId,
+      row,
+      node: {
+        id,
+        type: 'stub',
+        position: { x: 0, y: 0 },
+        data: {
+          label: `${model.schemas[target.schemaId]?.name ?? ''}.${target.name}`,
+        },
+        draggable: false,
+        selectable: false,
+        focusable: false,
       },
-      data: {
-        label: `${model.schemas[target.schemaId]?.name ?? ''}.${target.name}`,
-      },
-      draggable: false,
-      selectable: false,
-      focusable: false,
     });
     edges.push({
       id,
@@ -155,7 +168,23 @@ export function foreignKeyStubs(
       data: { selfReference: false, removed: false },
     });
   }
-  return { nodes, edges };
+  const nodesAt = (placed: Record<Id, { x: number; y: number }>) =>
+    stubs.map(({ tableId, row, node }) => {
+      const table = placed[tableId] ?? { x: 0, y: 0 };
+      return {
+        ...node,
+        position: {
+          x: table.x + NODE_WIDTH + STUB_GAP,
+          y:
+            table.y +
+            HEADER_HEIGHT +
+            PADDING / 2 +
+            row * ROW_HEIGHT +
+            (ROW_HEIGHT - STUB_HEIGHT) / 2,
+        },
+      };
+    });
+  return { nodesAt, edges };
 }
 
 /** How far out from the table a self-reference swings. */

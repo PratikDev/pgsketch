@@ -6,6 +6,21 @@ import type {
   UnmodeledKind,
 } from './types';
 
+/** The items under each of their keys, in the order they came; one with several keys is under each. */
+export function groupBy<T>(
+  items: Iterable<T>,
+  keysOf: (item: T) => Iterable<Id>,
+): Map<Id, T[]> {
+  const groups = new Map<Id, T[]>();
+  for (const item of items)
+    for (const key of keysOf(item)) {
+      const group = groups.get(key);
+      if (group) group.push(item);
+      else groups.set(key, [item]);
+    }
+  return groups;
+}
+
 /** A table's columns in table order. */
 export const columnsOf = (model: SchemaModel, tableId: Id): Column[] =>
   Object.values(model.columns)

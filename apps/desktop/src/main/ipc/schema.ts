@@ -10,7 +10,12 @@ export function registerSchema(ipc: IpcRegistry, { session }: IpcDeps): void {
     return active;
   };
 
-  registerIpc(ipc, 'schema.load', () => loadSchema(open().connection));
+  registerIpc(ipc, 'schema.load', async () => {
+    const { connection, poller } = open();
+    const loaded = await loadSchema(connection);
+    poller.seen(loaded.fingerprint);
+    return loaded;
+  });
 
   // read fresh whenever SQL is generated: a type picked since the schema was loaded may need it
   registerIpc(ipc, 'schema.casts', () =>

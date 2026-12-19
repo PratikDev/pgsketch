@@ -131,6 +131,10 @@ describe('Canvas', () => {
             li.closest('section')?.getAttribute('aria-label') === name &&
             li.textContent?.startsWith(column),
         );
+    // the rows are there once the view has been fitted
+    await waitFor(() =>
+      expect(rowOf('billing.invoices', 'total')).toBeDefined(),
+    );
     expect(rowOf('billing.invoices', 'total')).not.toHaveAttribute(
       'data-status',
     );
@@ -205,6 +209,62 @@ describe('Canvas', () => {
 
     fireEvent.doubleClick(nodes(container)[0]!);
     expect(nodes(container)).toHaveLength(4);
+  });
+
+  test('opens with compact tables, and draws them in full once the view is fitted', async () => {
+    await load();
+    const { container } = render(
+      <div style={{ width: 800, height: 600 }}>
+        <Canvas />
+      </div>,
+    );
+    const drawnAs = (form: string) =>
+      container.querySelectorAll(`.react-flow__node-${form}`).length;
+    expect([drawnAs('compact'), drawnAs('table')]).toEqual([3, 0]);
+    await waitFor(() =>
+      expect([drawnAs('compact'), drawnAs('table')]).toEqual([0, 3]),
+    );
+  });
+
+  test('a table made on an empty canvas is drawn in full, ready to be named', async () => {
+    await load(emptyModel());
+    act(() => void schemaStore.getState().addSchema());
+    const { container } = render(
+      <div style={{ width: 800, height: 600 }}>
+        <Canvas />
+      </div>,
+    );
+    fireEvent.doubleClick(container.querySelector('.react-flow__pane')!, {
+      clientX: 50,
+      clientY: 60,
+    });
+    expect(container.querySelectorAll('.react-flow__node-table')).toHaveLength(
+      1,
+    );
+    expect(uiStore.getState().editing).toMatch(/:name$/);
+  });
+
+  test('a table off the screen is not drawn, unless it is being edited', async () => {
+    saved.positions = {
+      't:10': { x: 10, y: 20 },
+      't:20': { x: 700, y: 20 },
+      't:30': { x: 10, y: 600 },
+    };
+    await load();
+    const { container } = render(
+      <div style={{ width: 800, height: 600 }}>
+        <Canvas />
+      </div>,
+    );
+    await waitFor(() =>
+      expect(
+        container.querySelectorAll('.react-flow__node-table'),
+      ).toHaveLength(3),
+    );
+    act(() => layoutStore.getState().move('t:10', { x: 90_000, y: 0 }));
+    expect(tableNames()).not.toContain('public.users');
+    act(() => uiStore.getState().startEditing('c:10:1:name'));
+    expect(tableNames()).toContain('public.users');
   });
 
   test('a click on the empty canvas closes whatever editor is open', async () => {
