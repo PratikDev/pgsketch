@@ -43,6 +43,35 @@ export interface CoreSlice {
    * is copied: the rest stays the same objects, so the canvas can tell what is unchanged.
    */
   edit: (change: (desired: SchemaModel) => void) => void;
+  /** What `desired` was before each edit, oldest first; at most `HISTORY_LIMIT`. */
+  past: SchemaModel[];
+  /** What was undone, the next to redo last. A new edit empties it. */
+  future: SchemaModel[];
+  /** Puts `desired` back as it was before the last edit, if there was one. */
+  undo: () => void;
+  /** Makes the last undone edit again, if there is one. */
+  redo: () => void;
+}
+
+/** How many edits can be undone. */
+export const HISTORY_LIMIT = 100;
+
+type History = Pick<CoreSlice, 'desired' | 'past' | 'future' | 'version'>;
+
+/** Takes the last model off one stack as `desired`, and puts the one it replaces on the other. */
+function step(
+  s: History,
+  from: 'past' | 'future',
+  to: 'past' | 'future',
+): Partial<History> {
+  const model = s[from].at(-1);
+  if (!model) return {};
+  return {
+    desired: model,
+    [from]: s[from].slice(0, -1),
+    [to]: [...s[to], s.desired],
+    version: s.version + 1,
+  };
 }
 
 export const createCoreSlice: StateCreator<SchemaStore, [], [], CoreSlice> = (
@@ -63,8 +92,12 @@ export const createCoreSlice: StateCreator<SchemaStore, [], [], CoreSlice> = (
       loadedFingerprint: fingerprint,
       stale: false,
       version: 0,
+      past: [],
+      future: [],
     }),
-  restore: (desired) => set((s) => ({ desired, version: s.version + 1 })),
+  // the history is of edits to the loaded schema, so a schema taken in its place starts a new one
+  restore: (desired) =>
+    set((s) => ({ desired, version: s.version + 1, past: [], future: [] })),
   adopt: ({ model, casts, fingerprint }) =>
     set((s) => ({
       baseline: model,
@@ -73,6 +106,8 @@ export const createCoreSlice: StateCreator<SchemaStore, [], [], CoreSlice> = (
       loadedFingerprint: fingerprint,
       stale: false,
       version: s.version + 1,
+      past: [],
+      future: [],
     })),
   markStale: () => set({ stale: true }),
   clearStale: () => set({ stale: false }),
@@ -80,6 +115,18 @@ export const createCoreSlice: StateCreator<SchemaStore, [], [], CoreSlice> = (
     const desired = produce(get().desired, (draft) => {
       change(draft);
     });
-    set((s) => ({ desired, version: s.version + 1 }));
+    set((s) => ({
+      desired,
+      version: s.version + 1,
+      // an edit that changed nothing is nothing to undo
+      ...(desired !== s.desired && {
+        past: [...s.past, s.desired].slice(-HISTORY_LIMIT),
+        future: [],
+      }),
+    }));
   },
+  past: [],
+  future: [],
+  undo: () => set((s) => step(s, 'past', 'future')),
+  redo: () => set((s) => step(s, 'future', 'past')),
 });
