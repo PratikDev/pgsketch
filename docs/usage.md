@@ -36,6 +36,8 @@ Tab walks name → type → next row. Changes show on the diagram as you make th
 
 PGSketch refuses a foreign key between types that cannot be compared and tells you why.
 
+Ctrl+Z undoes your last edit and Ctrl+Y redoes it, or use the undo and redo buttons in the top bar. Every edit can be undone, up to the last 100. Moving a table is not undone. While you are typing in a field, Ctrl+Z undoes the typing instead. Reloading the schema, or taking in changes the database now has, starts the history again.
+
 ## Removing
 
 Deleting a column takes with it everything that depends on it: the constraints and indexes on its table that include it, and the foreign keys on other tables that point at it. They are all shown as removed, and all come back together when you restore the column. Deleting a table does the same, and its incoming foreign keys show as removed straight away. If something PGSketch cannot rewrite depends on what you are removing (a view, a policy, a foreign key it treats as read-only), the removal is refused and the reason is named.

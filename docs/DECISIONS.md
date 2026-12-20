@@ -1563,3 +1563,17 @@ After an edit the canvas works out which tables changed by comparing each table'
 React Flow's fit view button is hidden (`showFitView={false}`) and one of ours is in its place, with the same name, class and icon. It fits the view with `fitArea`, as the first view and Auto-arrange do; all three use one hook, `useFitTables` in `Canvas.tsx`.
 
 **Rationale:** React Flow's button always centres on all the tables. When they don't fit in the window even zoomed fully out, as with 2,000 tables, that showed an empty canvas. Its button can't be given another way to fit, only options for the same one, so it is replaced. It keeps React Flow's look, and the name the tests find it by.
+
+## Undo and redo keep the models the edits replaced
+
+**Date & time:** 2026-12-20 02:04
+
+The core slice of the schema store keeps `past` and `future`, two stacks of earlier `desired` models. `edit` puts the model it replaces on `past` (at most `HISTORY_LIMIT`, 100) and empties `future`; an edit that changed nothing is not recorded. `undo` and `redo` move one model between the stacks and make it `desired`, and count as a `version`, so the SQL panel makes its SQL again. `load`, `adopt` and `restore` empty both stacks. The history lives only in memory.
+
+Every edit is its own step, with nothing merged or skipped: Enter on the last row and then typing a name is two steps, and Enter then Esc is two steps too, so a new column given up on by mistake comes back with Ctrl+Z. Moving a table is not an edit and is not undone.
+
+An edit the app refuses is not recorded. A foreign key drawn on the canvas used to be added, checked, and removed again when it was invalid, which left two steps, and an undo brought the invalid key back. `connectColumns` now tries the key on a copy of `desired` (`putForeignKey`, shared with `addForeignKey`) and adds it only if the copy has no error on it.
+
+`chrome/UndoRedo.tsx` puts two buttons in the top bar and listens for Ctrl+Z and Ctrl+Y on the window. The keys do nothing while an editor is open or the focus is in an input, so typing keeps the input's own undo; otherwise the key's default is prevented, so the window's Edit menu does not act on it as well.
+
+**Rationale:** every `desired` is already an immutable model that shares what an edit did not touch, so keeping the earlier ones costs little memory, and putting one back is enough: the diff, the canvas, the SQL and the saved draft all follow `desired`. Inverse operations for each of the 26 edit actions would be much more code to get wrong. A loaded, adopted or restored schema replaces the baseline the history was made against, so an undo after it would no longer undo an edit (after the SQL is run and taken, undoing the new table would offer to drop it); the history starts again. Keeping it in SQLite would save each model whole, losing the sharing, and `restore` empties it on the next start anyway.

@@ -4,6 +4,10 @@ All notable changes to pgsketch are listed here. Versions follow [semantic versi
 
 ## Unreleased
 
+### Added
+
+- **Undo and redo.** Ctrl+Z undoes an edit and Ctrl+Y redoes it, or use the new buttons in the top bar. The last 100 edits can be undone; moving tables is not undone.
+
 ### Changed
 
 - **Large schemas are much faster.** On a 1,000-table database, the first tables show in about 1 second instead of 84, dragging the canvas runs at 60 fps instead of 2–25, and renaming a column takes a fraction of a second instead of over a minute. Only the tables on the screen are drawn.
