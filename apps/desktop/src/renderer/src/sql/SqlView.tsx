@@ -3,9 +3,11 @@ import {
   defaultHighlightStyle,
   syntaxHighlighting,
 } from '@codemirror/language';
-import { EditorState } from '@codemirror/state';
+import { Compartment, EditorState } from '@codemirror/state';
+import { oneDarkHighlightStyle } from '@codemirror/theme-one-dark';
 import { EditorView, lineNumbers } from '@codemirror/view';
 import { useEffect, useRef } from 'react';
+import { useIsDark } from '@/hooks/use-is-dark';
 
 const theme = EditorView.theme({
   '&': {
@@ -23,10 +25,16 @@ const theme = EditorView.theme({
   '&.cm-focused': { outline: 'none' },
 });
 
+const highlightOf = (dark: boolean) =>
+  syntaxHighlighting(dark ? oneDarkHighlightStyle : defaultHighlightStyle);
+
 /** SQL to read, with PostgreSQL highlighting and line numbers. It can be selected and copied, not changed. */
 export function SqlView({ text }: { text: string }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
+  // the highlight colours are swapped in place when the theme changes, without making the view again
+  const highlight = useRef(new Compartment());
+  const dark = useIsDark();
 
   useEffect(() => {
     const editor = new EditorView({
@@ -35,7 +43,7 @@ export function SqlView({ text }: { text: string }) {
         doc: text,
         extensions: [
           sql({ dialect: PostgreSQL }),
-          syntaxHighlighting(defaultHighlightStyle),
+          highlight.current.of(highlightOf(dark)),
           lineNumbers(),
           EditorState.readOnly.of(true),
           EditorView.contentAttributes.of({ 'aria-label': 'SQL' }),
@@ -50,6 +58,12 @@ export function SqlView({ text }: { text: string }) {
     };
     // the view is made once; a new text replaces what is in it, below
   }, []);
+
+  useEffect(() => {
+    view.current?.dispatch({
+      effects: highlight.current.reconfigure(highlightOf(dark)),
+    });
+  }, [dark]);
 
   useEffect(() => {
     const editor = view.current;

@@ -23,6 +23,7 @@
     "package:win": "pnpm build && electron-builder --win nsis portable"
   },
   "dependencies": {
+    "@codemirror/theme-one-dark": "^6.1.3",
     "@electron-toolkit/utils": "^4.0.0",
     "immer": "^11.2.14",
     "pg": "8.23.1",
