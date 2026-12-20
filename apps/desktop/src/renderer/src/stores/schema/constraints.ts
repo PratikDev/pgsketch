@@ -1,18 +1,36 @@
-import type { FkAction, Id } from '@pgsketch/core';
+import type { FkAction, Id, SchemaModel } from '@pgsketch/core';
 import type { StateCreator } from 'zustand';
 import type { SchemaStore } from '.';
 import { constraintConnected } from './cascade';
+
+/** The columns a foreign key goes from, and the ones it points at. */
+export interface ForeignKeyEnds {
+  tableId: Id;
+  columnIds: Id[];
+  refTableId: Id;
+  refColumnIds: Id[];
+}
+
+/** Puts a new foreign key in a model, with the actions the database gives one by default. Returns its id. */
+export function putForeignKey(model: SchemaModel, ends: ForeignKeyEnds): Id {
+  const id = crypto.randomUUID();
+  model.constraints[id] = {
+    id,
+    kind: 'fk',
+    name: '',
+    autoName: true,
+    ...ends,
+    onDelete: 'no action',
+    onUpdate: 'no action',
+  };
+  return id;
+}
 
 export interface ConstraintsSlice {
   /** Adds or removes the unique constraint on just this column. */
   setUnique: (columnId: Id, unique: boolean) => void;
   /** A foreign key between columns of any two tables, the same table included. Returns its id. */
-  addForeignKey: (key: {
-    tableId: Id;
-    columnIds: Id[];
-    refTableId: Id;
-    refColumnIds: Id[];
-  }) => Id;
+  addForeignKey: (ends: ForeignKeyEnds) => Id;
   setForeignKeyActions: (
     constraintId: Id,
     actions: { onDelete?: FkAction; onUpdate?: FkAction },
@@ -58,21 +76,10 @@ export const createConstraintsSlice: StateCreator<
     });
   },
 
-  addForeignKey: ({ tableId, columnIds, refTableId, refColumnIds }) => {
-    const id = crypto.randomUUID();
+  addForeignKey: (ends) => {
+    let id = '';
     get().edit((d) => {
-      d.constraints[id] = {
-        id,
-        tableId,
-        kind: 'fk',
-        name: '',
-        autoName: true,
-        columnIds,
-        refTableId,
-        refColumnIds,
-        onDelete: 'no action',
-        onUpdate: 'no action',
-      };
+      id = putForeignKey(d, ends);
     });
     return id;
   },

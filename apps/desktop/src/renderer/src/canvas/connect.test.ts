@@ -85,6 +85,13 @@ describe('connectColumns', () => {
     expect(toast.error).toHaveBeenCalledOnce();
   });
 
+  test('a refused foreign key is not an edit, so there is nothing to undo', () => {
+    const before = schemaStore.getState().desired;
+    connectColumns('c:20:3', 'c:10:1');
+    expect(schemaStore.getState().desired).toBe(before);
+    expect(schemaStore.getState().past).toEqual([]);
+  });
+
   test('ignores a column that is not there', () => {
     connectColumns('nope', 'c:10:1');
     expect(keys()).toHaveLength(1);

@@ -10,9 +10,10 @@ import { ChangeCount } from './ChangeCount';
 import { generateBlocker } from './generate-state';
 import { requestReload } from './reload';
 import { SchemaFilter } from './SchemaFilter';
+import { UndoRedo } from './UndoRedo';
 
 /**
- * The bar above the canvas: which database is open, how many changes the edits make (and how many
+ * The bar above the canvas: which database is open, undo and redo, how many changes the edits make (and how many
  * are risky), the schema filter, and Generate SQL, Reload, Auto-arrange and Disconnect. Generate
  * SQL is off while there is nothing to generate or it can't be trusted, and says why on hover.
  */
@@ -50,6 +51,7 @@ export function TopBar({
         </Alert>
       )}
       <div className="ml-auto flex items-center gap-3">
+        {ready && <UndoRedo />}
         {ready && <ChangeCount />}
         {ready && <SchemaFilter />}
         <Button variant="outline" disabled={!ready} onClick={requestReload}>
