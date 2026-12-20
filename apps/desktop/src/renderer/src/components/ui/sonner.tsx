@@ -6,11 +6,12 @@ import {
   TriangleAlertIcon,
 } from 'lucide-react';
 import { Toaster as Sonner, type ToasterProps } from 'sonner';
+import { useSettings } from '@/stores/settings';
 
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
-      theme={'light'}
+      theme={useSettings((s) => s.theme)}
       className="toaster group"
       position="bottom-right"
       richColors

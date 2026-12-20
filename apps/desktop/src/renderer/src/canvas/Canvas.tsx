@@ -27,6 +27,7 @@ import { FkPopover } from '@/editors/FkPopover';
 import { layoutStore, useLayoutStore } from '@/stores/layout';
 import { useDerived } from '@/stores/derived';
 import { useSchemaStore } from '@/stores/schema';
+import { useSettings } from '@/stores/settings';
 import { uiStore, useUiStore } from '@/stores/ui';
 import {
   CompactNode,
@@ -140,6 +141,7 @@ function CanvasContent() {
   const { fitView, screenToFlowPosition } = useReactFlow();
   // true or false, so the canvas redraws when the tables change form, not while zooming
   const farAway = useStore((s) => isCompactZoom(s.transform[2]));
+  const colorMode = useSettings((s) => s.theme);
   const baseline = useSchemaStore((s) => s.baseline);
   const desired = useSchemaStore((s) => s.desired);
   const model = useMemo(() => unionOf(baseline, desired), [baseline, desired]);
@@ -277,6 +279,7 @@ function CanvasContent() {
         onNodeClick={onNodeClick}
         fitView
         minZoom={MIN_ZOOM}
+        colorMode={colorMode}
         onlyRenderVisibleElements
       >
         <FkMarkers />
