@@ -261,6 +261,34 @@ test('Esc cancels a rename, and nothing is changed', async () => {
   await app.close();
 });
 
+test('Ctrl+Z undoes a rename and Ctrl+Y makes it again, and so do the buttons', async () => {
+  const { app, window } = await openEditor('billing.line_items');
+  await rowOf(window, 'billing.line_items', 'label')
+    .getByRole('button', { name: 'label', exact: true })
+    .click();
+  await window.keyboard.type('title');
+  await window.keyboard.press('Tab');
+  await expect(window.getByText('1 change', { exact: true })).toBeVisible();
+
+  const renamed = async (yes: boolean) => {
+    await expect(
+      rowOf(window, 'billing.line_items', yes ? 'title' : 'label'),
+    ).toBeVisible();
+    await expect(
+      window.getByText(yes ? '1 change' : '0 changes', { exact: true }),
+    ).toBeVisible();
+  };
+  await window.keyboard.press('Control+z');
+  await renamed(false);
+  await window.keyboard.press('Control+y');
+  await renamed(true);
+  await window.getByRole('button', { name: 'Undo' }).click();
+  await renamed(false);
+  await window.getByRole('button', { name: 'Redo' }).click();
+  await renamed(true);
+  await app.close();
+});
+
 test('selecting text in the input does not move the node, and Backspace does not delete it', async () => {
   const { app, window } = await openEditor('billing.line_items');
   const table = 'billing.line_items';
