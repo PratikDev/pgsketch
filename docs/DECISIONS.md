@@ -1577,3 +1577,21 @@ An edit the app refuses is not recorded. A foreign key drawn on the canvas used 
 `chrome/UndoRedo.tsx` puts two buttons in the top bar and listens for Ctrl+Z and Ctrl+Y on the window. The keys do nothing while an editor is open or the focus is in an input, so typing keeps the input's own undo; otherwise the key's default is prevented, so the window's Edit menu does not act on it as well.
 
 **Rationale:** every `desired` is already an immutable model that shares what an edit did not touch, so keeping the earlier ones costs little memory, and putting one back is enough: the diff, the canvas, the SQL and the saved draft all follow `desired`. Inverse operations for each of the 26 edit actions would be much more code to get wrong. A loaded, adopted or restored schema replaces the baseline the history was made against, so an undo after it would no longer undo an edit (after the SQL is run and taken, undoing the new table would offer to drop it); the history starts again. Keeping it in SQLite would save each model whole, losing the sharing, and `restore` empties it on the next start anyway.
+
+## A settings dialog, starting with the theme
+
+**Date & time:** 2026-12-20 14:30
+
+`settings/Settings.tsx` is a settings button and the dialog it opens: a shadcn `Dialog` at 80% of the window's width and height (`w-4/5 h-4/5`, which the fixed dialog takes from the window), with a vertical `Tabs` on the left, one tab per section. A section is one entry in its `SECTIONS` list. The button is in the top bar and in the top right corner of the Connect screen, so the theme can be changed before connecting.
+
+The first section, Appearance, has the theme: Light, Dark or System (the default), in a shadcn `Select`. It is kept in `stores/settings.ts`, a zustand store with the `persist` middleware on localStorage. `settings/theme.ts` (`syncTheme`, called once in `main.tsx`) puts the `dark` class and `color-scheme` on `<html>` and follows the OS while the setting is System. React Flow's `colorMode` and sonner's `theme` take the setting as it is, since both understand `system`.
+
+**Rationale:** the dark tokens were already in `main.css`, and nothing applied them. localStorage is in the app's data folder (`userData` is set to it, so `PGSKETCH_DATA_DIR` keeps tests apart), and it is read synchronously, so the first paint has the right theme; the SQLite store is reached over IPC, which would show the light theme for a moment on every start. A setting the main process needs (the Validate timeouts, the poll interval) will have to live in SQLite, but the theme only matters to the renderer.
+
+## The SQL panel's highlight colours follow the theme
+
+**Date & time:** 2026-12-20 15:10
+
+`SqlView` puts its highlight style in a CodeMirror `Compartment`: `defaultHighlightStyle` when light, `oneDarkHighlightStyle` from `@codemirror/theme-one-dark` when dark, swapped in place when the theme changes. Only the highlight style is taken from One Dark; the editor's own theme still uses the app's `--card` and `--muted` colours. `hooks/use-is-dark.ts` tells whether the app is dark by watching the `dark` class on `<html>`.
+
+**Rationale:** the default highlight colours are dark ink for a light page and hard to read on the dark card. One Dark's whole editor theme would bring its own background, which would not match the app's. Reading the class `syncTheme` already set keeps System resolved in one place, and works in jsdom, which has no `matchMedia`.
