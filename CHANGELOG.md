@@ -7,6 +7,7 @@ All notable changes to pgsketch are listed here. Versions follow [semantic versi
 ### Added
 
 - **Undo and redo.** Ctrl+Z undoes an edit and Ctrl+Y redoes it, or use the new buttons in the top bar. The last 100 edits can be undone; moving tables is not undone.
+- **Update notice.** At startup PGSketch checks GitHub once for a newer release, and if there is one, a notice offers a Download button that opens the download page for your system. It shows nothing when offline.
 - **Settings.** A settings button in the top bar, and on the Connect screen, opens a dialog with:
   - **Theme**: light, dark or follow the system (the default). In dark mode the SQL panel uses One Dark highlight colours.
   - **Compact tables**: the zoom below which tables are drawn compact: never, 30%, 50%, 70% (the default) or 100%.

@@ -1638,6 +1638,14 @@ A Database section in Settings picks how often the poller reads the fingerprint:
 
 **Rationale:** a check every 3 s is a query every 3 s against whatever server is open, which matters on a shared production server or a metered connection. Never is safe because the poller only decides when to look: Generate SQL and Validate compare fingerprints themselves before they run. A fixed list keeps validation to one zod literal.
 
+## An "Update available" toast from the latest GitHub release
+
+**Date & time:** 2026-12-26 23:30
+
+At startup the renderer calls `app.newerRelease` once (`chrome/update-check.ts`, from `main.tsx`, so a remount never asks again). The main process (`services/update-check.ts`) fetches `releases/latest` and the repository from the GitHub API, each with a 10 s timeout, and compares its tag with `app.getVersion()` (`IpcDeps.appVersion`). When the release is newer, an info toast says "Update available" and offers **Download**, which opens the site's download page in the browser with the OS in the query (`?os=linux`, `?os=windows`, or `?os=unknown` on any other platform, never a guess), so the page can point at the right file. The site's address is the repository's `homepage`, read from the GitHub API alongside the release, and not written in the app. The toast stays until closed. Only plain `x.y.z` tags are compared, so a pre-release tag never prompts. Any failure, such as being offline or rate-limited, gives no toast.
+
+**Rationale:** the cheapest way to tell people a release is out. It needs no change to packaging or to release assets, and it works for every build (deb, AppImage, installer, portable), unlike `electron-updater`. The check runs in the main process because the renderer's CSP allows no outside requests. A homepage that is missing or not https gives no toast, so only an https page can be opened. The site, not the release page, because it explains each download and keeps working if the asset names change; reading its address from the repository means a new domain needs no app release.
+
 ## The README opens with the site's canvas picture, not `hero.gif`
 
 **Date & time:** 2026-12-26 22:45
