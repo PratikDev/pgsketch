@@ -207,16 +207,17 @@ async function changeValidateSettings(
 }
 
 /**
- * Holds a lock on `public.scratch` from another session, as a long read would, so the rename has to
- * wait for it. ACCESS SHARE and not stronger: the fingerprint check before the run reads the
- * catalogs, and a stronger lock would hold that up too, before any timeout is set.
+ * Holds a lock on `public.scratch` from another session. ACCESS SHARE is what a long read takes: only
+ * the rename waits for it. ACCESS EXCLUSIVE is what an open `ALTER` takes: even the catalog reads
+ * of the fingerprint check wait for it.
  */
 async function whileTableLocked(
   server: Awaited<ReturnType<typeof startScratchServer>>,
   work: () => Promise<void>,
+  mode: 'ACCESS SHARE' | 'ACCESS EXCLUSIVE' = 'ACCESS SHARE',
 ) {
   await server.admin.query('BEGIN');
-  await server.admin.query('LOCK TABLE public.scratch IN ACCESS SHARE MODE');
+  await server.admin.query(`LOCK TABLE public.scratch IN ${mode} MODE`);
   try {
     await work();
   } finally {
@@ -259,6 +260,30 @@ test('Validate stops a statement after the statement timeout in Settings', async
       // query_canceled: the statement timeout ended the run before the lock timeout could
       await expect(results.getByRole('alert')).toContainText('(57014)');
     });
+    expect(await columnNames(server)).toEqual(['id', 'a', 'b']);
+  } finally {
+    await app.close();
+    await server.stop();
+  }
+});
+
+test('a table held by an open ALTER in another session fails Validate instead of hanging it', async () => {
+  test.setTimeout(120_000);
+  const { app, window, server, panel } = await editorWithRename();
+  try {
+    await whileTableLocked(
+      server,
+      async () => {
+        await panel.getByRole('button', { name: 'Validate' }).click();
+        await expect(
+          window.getByText(/Couldn't validate the SQL: .*lock timeout/),
+        ).toBeVisible({ timeout: 20_000 });
+        await expect(
+          panel.getByRole('button', { name: 'Validate' }),
+        ).toBeEnabled();
+      },
+      'ACCESS EXCLUSIVE',
+    );
     expect(await columnNames(server)).toEqual(['id', 'a', 'b']);
   } finally {
     await app.close();

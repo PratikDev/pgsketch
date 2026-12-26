@@ -1613,3 +1613,11 @@ The settings dialog has a Validate section: the lock timeout (default 3 s, 1–6
 The settings dialog no longer has a tab per section. Every section is shown on one scrolling screen, each as a shadcn `FieldSet` with its icon and name as the `FieldLegend` and a `FieldSeparator` between sections. A section is still one entry in `SECTIONS` in `settings/Settings.tsx`: a heading, an icon and a panel. The dialog is half the window wide and 80% of its height; the settings scroll up and down inside it, never sideways. This replaces the vertical `Tabs` from "A settings dialog, starting with the theme".
 
 **Rationale:** with a few settings in each section, a menu meant a click to see each one and a mostly empty screen. A fieldset named by its legend also gives each section a name for screen readers. If the sections grow long enough to need it, a menu that scrolls to each heading can come back.
+
+## Catalog reads give up on a lock instead of waiting for ever
+
+**Date & time:** 2026-12-21 00:03
+
+Every connection now sets a 5 s `lock_timeout` when it opens (`LOCK_TIMEOUT` in `main/services/connection.ts`). The validator sets its own lock and statement timeouts at the start of its transaction, before its fingerprint check rather than after it. Its timeouts are set with `is_local`, so for the dry run they replace the connection's 5 s.
+
+**Rationale:** the fingerprint reads the catalogs, and some of the functions it uses wait for a lock on the table they describe. While another session held `ACCESS EXCLUSIVE` on a table (an `ALTER` not yet committed), the fingerprint waited with no limit. The poller, the check before Validate and the check inside it all hung, and Validate stayed on "Validating…". Now each check fails with `55P03` and Validate shows "Couldn't validate the SQL: canceling statement due to lock timeout". A fixed 5 s, and not the Validate lock timeout setting, is used on the main connection because the poller and schema loading share that connection and have nothing to do with Validate.

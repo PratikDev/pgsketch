@@ -17,6 +17,8 @@ import { sslAttempts, type SslConfig } from './ssl';
 /** How long to wait for the server before giving up. */
 const CONNECT_TIMEOUT_MS = 5_000;
 const MIN_VERSION_NUM = 140_000;
+/** How long a read waits on another session's lock (a table held by an open `ALTER`) before failing. */
+const LOCK_TIMEOUT = '5s';
 
 export interface ServerConnection {
   /** The server's version, like `16.4`. */
@@ -152,6 +154,7 @@ export async function openConnection(
       );
     const originalSearchPath = await currentSearchPath(query);
     await query(`SET search_path = ''`);
+    await query(`SELECT set_config('lock_timeout', $1, false)`, [LOCK_TIMEOUT]);
 
     // `pg` raises an unhandled error when a connection that nobody is waiting on breaks, and can
     // raise more than one for the same break; only the first is reported, and none after `close`

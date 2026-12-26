@@ -140,6 +140,25 @@ describe('the validator on a real database', () => {
     });
   });
 
+  test('a table another session holds with ACCESS EXCLUSIVE fails the checks with a lock timeout instead of hanging', async () => {
+    const before = await current();
+    await server.admin.query('BEGIN');
+    await server.admin.query(
+      'LOCK TABLE public.people IN ACCESS EXCLUSIVE MODE',
+    );
+    try {
+      await expect(
+        validator({
+          ...DEFAULT_VALIDATE_SETTINGS,
+          lockTimeoutSeconds: 1,
+        }).validate(['SELECT 1'], before),
+      ).rejects.toMatchObject({ code: '55P03' });
+      await expect(current()).rejects.toMatchObject({ code: '55P03' });
+    } finally {
+      await server.admin.query('ROLLBACK');
+    }
+  }, 30_000);
+
   test("runs with the connection's original search_path, so a name without a schema works", async () => {
     const before = await current();
     const result = await validator().validate(

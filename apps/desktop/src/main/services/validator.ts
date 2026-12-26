@@ -40,15 +40,16 @@ export function createValidator(
       const task = await open();
       try {
         return await task.rolledBack(async (query): Promise<ValidateResult> => {
-          // before the search_path is set: the fingerprint is made with it empty
-          if ((await fingerprint(query)) !== expected)
-            return { status: 'stale' };
+          // first: the fingerprint below reads the catalogs, which can wait on another session's lock
           await query(`SELECT set_config('lock_timeout', $1, true)`, [
             `${lockTimeoutSeconds}s`,
           ]);
           await query(`SELECT set_config('statement_timeout', $1, true)`, [
             `${statementTimeoutSeconds}s`,
           ]);
+          // before the search_path is set: the fingerprint is made with it empty
+          if ((await fingerprint(query)) !== expected)
+            return { status: 'stale' };
           await query(`SELECT set_config('search_path', $1, true)`, [
             task.originalSearchPath,
           ]);
