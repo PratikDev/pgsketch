@@ -67,7 +67,7 @@ New constraints and indexes are named the way Postgres names them (`t_pkey`, `t_
 
 ## When the database changes underneath you
 
-PGSketch fingerprints the catalogs every five seconds and when the window gets focus. If a change is exactly what your edits describe (you ran the SQL), it adopts the new schema, keeps your layout, and shows "Changes applied". If it is something else, it blocks Generate SQL and Validate with a banner until you reload, which asks before it discards your edits. A restart after running the SQL while the app was closed is told the same way. Generate SQL and Validate check the fingerprint themselves first, so a stale view can never produce a migration.
+PGSketch fingerprints the catalogs every three seconds and when the window gets focus. If a change is exactly what your edits describe (you ran the SQL), it adopts the new schema, keeps your layout, and shows "Changes applied". If it is something else, it blocks Generate SQL and Validate with a banner until you reload, which asks before it discards your edits. A restart after running the SQL while the app was closed is told the same way. Generate SQL and Validate check the fingerprint themselves first, so a stale view can never produce a migration.
 
 ## Read-only objects
 
