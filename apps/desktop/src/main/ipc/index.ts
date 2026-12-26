@@ -7,6 +7,7 @@ import { registerLayouts } from './layouts';
 import type { IpcDeps } from './deps';
 import type { IpcRegistry } from './register';
 import { registerSchema } from './schema';
+import { registerSettings } from './settings';
 import { registerSql } from './sql';
 
 type RegisterDomain = (ipc: IpcRegistry, deps: IpcDeps) => void;
@@ -20,6 +21,7 @@ const domains: RegisterDomain[] = [
   registerFiles,
   registerLayouts,
   registerSchema,
+  registerSettings,
   registerSql,
 ];
 

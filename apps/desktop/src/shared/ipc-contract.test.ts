@@ -135,6 +135,29 @@ const examples: Record<IpcChannel, { valid: unknown[]; invalid: unknown[] }> = {
       { dbKey: 'k' },
     ],
   },
+  'settings.getValidate': { valid: [undefined], invalid: [{}] },
+  'settings.putValidate': {
+    valid: [
+      {
+        lockTimeoutSeconds: 3,
+        statementTimeoutSeconds: 30,
+        confirmRemote: true,
+      },
+    ],
+    invalid: [
+      {
+        lockTimeoutSeconds: 0,
+        statementTimeoutSeconds: 30,
+        confirmRemote: true,
+      },
+      {
+        lockTimeoutSeconds: 1.5,
+        statementTimeoutSeconds: 30,
+        confirmRemote: true,
+      },
+      { lockTimeoutSeconds: 3, statementTimeoutSeconds: 30 },
+    ],
+  },
 };
 
 describe('the channels', () => {

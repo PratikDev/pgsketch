@@ -1,5 +1,10 @@
-import { PaletteIcon, SettingsIcon, type LucideIcon } from 'lucide-react';
-import type { ComponentType } from 'react';
+import {
+  PaletteIcon,
+  PlayCircleIcon,
+  SettingsIcon,
+  type LucideIcon,
+} from 'lucide-react';
+import { Fragment, type ComponentType } from 'react';
 import { Hint } from '@/components/Hint';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,22 +15,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FieldLegend, FieldSeparator, FieldSet } from '@/components/ui/field';
 import { AppearanceSettings } from './AppearanceSettings';
+import { ValidateSettings } from './ValidateSettings';
 
-/** Each section is a tab on the left; a new one is a new entry here. */
-const SECTIONS: {
-  value: string;
-  label: string;
-  icon: LucideIcon;
-  Panel: ComponentType;
-}[] = [
-  {
-    value: 'appearance',
-    label: 'Appearance',
-    icon: PaletteIcon,
-    Panel: AppearanceSettings,
-  },
+/** The sections, one under another with a heading each; a new one is a new entry here. */
+const SECTIONS: { label: string; icon: LucideIcon; Panel: ComponentType }[] = [
+  { label: 'Appearance', icon: PaletteIcon, Panel: AppearanceSettings },
+  { label: 'Validate', icon: PlayCircleIcon, Panel: ValidateSettings },
 ];
 
 /** The settings button, and the dialog it opens. */
@@ -40,32 +37,28 @@ export function Settings() {
         </DialogTrigger>
       </Hint>
       {/* the dialog is fixed, so a fraction is of the window */}
-      <DialogContent className="flex h-4/5 w-4/5 max-w-none flex-col sm:max-w-none">
+      <DialogContent className="flex h-4/5 w-1/2 max-w-none flex-col sm:max-w-none">
         <DialogHeader>
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription className="sr-only">
             Change how PGSketch looks and behaves.
           </DialogDescription>
         </DialogHeader>
-        <Tabs
-          orientation="vertical"
-          defaultValue="appearance"
-          className="min-h-0 flex-1 gap-6"
-        >
-          <TabsList variant="line" className="w-48 shrink-0">
-            {SECTIONS.map(({ value, label, icon: Icon }) => (
-              <TabsTrigger key={value} value={value}>
-                <Icon />
-                {label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          {SECTIONS.map(({ value, Panel }) => (
-            <TabsContent key={value} value={value} className="overflow-y-auto">
-              <Panel />
-            </TabsContent>
+        {/* only vertical scrolling: the switch's wider hit area would otherwise scroll sideways; the padding keeps focus rings in view */}
+        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto px-1">
+          {SECTIONS.map(({ label, icon: Icon, Panel }, index) => (
+            <Fragment key={label}>
+              {index > 0 && <FieldSeparator />}
+              <FieldSet>
+                <FieldLegend className="flex items-center gap-2">
+                  <Icon className="size-4 text-muted-foreground" />
+                  {label}
+                </FieldLegend>
+                <Panel />
+              </FieldSet>
+            </Fragment>
           ))}
-        </Tabs>
+        </div>
       </DialogContent>
     </Dialog>
   );

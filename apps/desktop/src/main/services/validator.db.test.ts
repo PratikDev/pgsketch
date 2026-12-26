@@ -1,6 +1,9 @@
 import { fingerprint } from '@pgsketch/core';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import type { ConnectionParams } from '../../shared/ipc-contract';
+import {
+  DEFAULT_VALIDATE_SETTINGS,
+  type ConnectionParams,
+} from '../../shared/ipc-contract';
 import { startServer, type TestServer } from '../../../test/postgres';
 import { openConnection, type ServerConnection } from './connection';
 import { startPoller } from './poller';
@@ -33,7 +36,11 @@ afterAll(async () => {
   await server?.stop();
 });
 
-const validator = () => createValidator(() => openTaskConnection(params()));
+const validator = (settings = DEFAULT_VALIDATE_SETTINGS) =>
+  createValidator(
+    () => openTaskConnection(params()),
+    () => settings,
+  );
 const current = () => fingerprint(main.query);
 const tableExists = async (name: string) =>
   (
@@ -119,6 +126,18 @@ describe('the validator on a real database', () => {
     expect(result).toEqual({ status: 'stale' });
     expect(await tableExists('public.never')).toBe(false);
     await server.admin.query('DROP TABLE public.moved');
+  });
+
+  test('a statement that runs past the statement timeout fails with a cancel', async () => {
+    const before = await current();
+    const result = await validator({
+      ...DEFAULT_VALIDATE_SETTINGS,
+      statementTimeoutSeconds: 1,
+    }).validate(['SELECT pg_sleep(2)'], before);
+    expect(result).toMatchObject({
+      status: 'done',
+      results: [{ status: 'failed', code: '57014' }],
+    });
   });
 
   test("runs with the connection's original search_path, so a name without a schema works", async () => {

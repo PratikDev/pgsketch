@@ -2,13 +2,10 @@ import { fingerprint } from '@pgsketch/core';
 import type {
   StatementResult,
   ValidateResult,
+  ValidateSettings,
 } from '../../shared/ipc-contract';
 import { redact } from '../log';
 import type { TaskConnection } from './task-connection';
-
-/** How long a statement may wait for a lock, and how long it may run. */
-const LOCK_TIMEOUT = '3s';
-const STATEMENT_TIMEOUT = '30s';
 
 /** The error Postgres raised: its message without passwords, and its SQLSTATE. */
 function failure(error: unknown): StatementResult {
@@ -27,14 +24,19 @@ function failure(error: unknown): StatementResult {
  *
  * The statements go one at a time (the task connection's `query` allows one per message), and the
  * run stops at the first that fails; the ones after it are `not-run`. If the database is not
- * what `expected` says, nothing is run.
+ * what `expected` says, nothing is run. `settings` is read at the start of each run, so a changed
+ * timeout applies to the next one.
  */
-export function createValidator(open: () => Promise<TaskConnection>) {
+export function createValidator(
+  open: () => Promise<TaskConnection>,
+  settings: () => ValidateSettings,
+) {
   return {
     async validate(
       statements: readonly string[],
       expected: string,
     ): Promise<ValidateResult> {
+      const { lockTimeoutSeconds, statementTimeoutSeconds } = settings();
       const task = await open();
       try {
         return await task.rolledBack(async (query): Promise<ValidateResult> => {
@@ -42,10 +44,10 @@ export function createValidator(open: () => Promise<TaskConnection>) {
           if ((await fingerprint(query)) !== expected)
             return { status: 'stale' };
           await query(`SELECT set_config('lock_timeout', $1, true)`, [
-            LOCK_TIMEOUT,
+            `${lockTimeoutSeconds}s`,
           ]);
           await query(`SELECT set_config('statement_timeout', $1, true)`, [
-            STATEMENT_TIMEOUT,
+            `${statementTimeoutSeconds}s`,
           ]);
           await query(`SELECT set_config('search_path', $1, true)`, [
             task.originalSearchPath,

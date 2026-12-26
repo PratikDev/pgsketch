@@ -132,25 +132,34 @@ test('Validate shows a result for each statement and keeps nothing', async () =>
   }
 });
 
+/** Connects to the server as one the app takes for remote, renames column `b` and opens the SQL. */
+async function remoteEditorWithRename(
+  window: Page,
+  server: Awaited<ReturnType<typeof startScratchServer>>,
+) {
+  // 127.0.0.2 is this machine too, but not a name the app knows as local
+  await window.getByLabel('Host').fill('127.0.0.2');
+  await window.getByRole('combobox', { name: 'SSL mode' }).click();
+  await window.getByRole('option', { name: 'disable' }).click();
+  await window.getByLabel('Port').fill(String(server.port));
+  await window.getByLabel('User').fill(E2E_USER);
+  await window.getByLabel('Password', { exact: true }).fill(E2E_PASSWORD);
+  await window.getByLabel('Database').fill(server.database);
+  await window.getByRole('button', { name: 'Connect' }).click();
+  await expect(window.locator('[data-layout="ready"]')).toHaveCount(1);
+  await edit(window);
+  await window.getByRole('button', { name: 'Generate SQL' }).click();
+  const panel = window.getByRole('region', { name: 'SQL' });
+  await expect(panel.locator('.cm-content')).toContainText('RENAME COLUMN');
+  return panel;
+}
+
 test('a server that is not this machine is asked about first', async () => {
   test.setTimeout(120_000);
   const server = await startScratchServer();
   const { app, window } = await launchApp();
   try {
-    // 127.0.0.2 is this machine too, but not a name the app knows as local
-    await window.getByLabel('Host').fill('127.0.0.2');
-    await window.getByRole('combobox', { name: 'SSL mode' }).click();
-    await window.getByRole('option', { name: 'disable' }).click();
-    await window.getByLabel('Port').fill(String(server.port));
-    await window.getByLabel('User').fill(E2E_USER);
-    await window.getByLabel('Password', { exact: true }).fill(E2E_PASSWORD);
-    await window.getByLabel('Database').fill(server.database);
-    await window.getByRole('button', { name: 'Connect' }).click();
-    await expect(window.locator('[data-layout="ready"]')).toHaveCount(1);
-    await edit(window);
-    await window.getByRole('button', { name: 'Generate SQL' }).click();
-    const panel = window.getByRole('region', { name: 'SQL' });
-    await expect(panel.locator('.cm-content')).toContainText('RENAME COLUMN');
+    const panel = await remoteEditorWithRename(window, server);
 
     await panel.getByRole('button', { name: 'Validate' }).click();
     const dialog = window.getByRole('dialog');
@@ -169,6 +178,106 @@ test('a server that is not this machine is asked about first', async () => {
     await expect(
       window.getByRole('region', { name: 'Validation results' }),
     ).toBeVisible();
+  } finally {
+    await app.close();
+    await server.stop();
+  }
+});
+
+/** Opens Settings and changes the Validate settings in it; `undefined` leaves one as it is. */
+async function changeValidateSettings(
+  window: Page,
+  change: { lock?: number; statement?: number; confirmRemote?: boolean },
+) {
+  await window.getByRole('button', { name: 'Settings' }).click();
+  const dialog = window.getByRole('dialog', { name: 'Settings' });
+  if (change.lock !== undefined)
+    await dialog.getByLabel('Lock timeout').fill(String(change.lock));
+  if (change.statement !== undefined)
+    await dialog.getByLabel('Statement timeout').fill(String(change.statement));
+  if (change.confirmRemote !== undefined) {
+    const ask = dialog.getByRole('switch', {
+      name: 'Ask before validating on a remote server',
+    });
+    if ((await ask.isChecked()) !== change.confirmRemote) await ask.click();
+    await expect(ask).toBeChecked({ checked: change.confirmRemote });
+  }
+  await window.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+}
+
+/**
+ * Holds a lock on `public.scratch` from another session, as a long read would, so the rename has to
+ * wait for it. ACCESS SHARE and not stronger: the fingerprint check before the run reads the
+ * catalogs, and a stronger lock would hold that up too, before any timeout is set.
+ */
+async function whileTableLocked(
+  server: Awaited<ReturnType<typeof startScratchServer>>,
+  work: () => Promise<void>,
+) {
+  await server.admin.query('BEGIN');
+  await server.admin.query('LOCK TABLE public.scratch IN ACCESS SHARE MODE');
+  try {
+    await work();
+  } finally {
+    await server.admin.query('ROLLBACK');
+  }
+}
+
+test('Validate gives up on a lock after the lock timeout in Settings', async () => {
+  test.setTimeout(120_000);
+  const { app, window, server, panel } = await editorWithRename();
+  try {
+    // with the default 3 s lock timeout, the 2 s statement timeout would end the wait first
+    await changeValidateSettings(window, { lock: 1, statement: 2 });
+    await whileTableLocked(server, async () => {
+      await panel.getByRole('button', { name: 'Validate' }).click();
+      const results = window.getByRole('region', {
+        name: 'Validation results',
+      });
+      // lock_not_available: the lock timeout ended the wait, not the statement timeout
+      await expect(results.getByRole('alert')).toContainText('(55P03)');
+    });
+    expect(await columnNames(server)).toEqual(['id', 'a', 'b']);
+  } finally {
+    await app.close();
+    await server.stop();
+  }
+});
+
+test('Validate stops a statement after the statement timeout in Settings', async () => {
+  test.setTimeout(120_000);
+  const { app, window, server, panel } = await editorWithRename();
+  try {
+    // with the default 30 s statement timeout, the lock timeout would end the wait first
+    await changeValidateSettings(window, { lock: 60, statement: 1 });
+    await whileTableLocked(server, async () => {
+      await panel.getByRole('button', { name: 'Validate' }).click();
+      const results = window.getByRole('region', {
+        name: 'Validation results',
+      });
+      // query_canceled: the statement timeout ended the run before the lock timeout could
+      await expect(results.getByRole('alert')).toContainText('(57014)');
+    });
+    expect(await columnNames(server)).toEqual(['id', 'a', 'b']);
+  } finally {
+    await app.close();
+    await server.stop();
+  }
+});
+
+test('with the question turned off in Settings, a remote server is validated without asking', async () => {
+  test.setTimeout(120_000);
+  const server = await startScratchServer();
+  const { app, window } = await launchApp();
+  try {
+    const panel = await remoteEditorWithRename(window, server);
+    await changeValidateSettings(window, { confirmRemote: false });
+    await panel.getByRole('button', { name: 'Validate' }).click();
+    await expect(
+      window.getByRole('region', { name: 'Validation results' }),
+    ).toBeVisible();
+    await expect(window.getByRole('dialog')).toHaveCount(0);
   } finally {
     await app.close();
     await server.stop();

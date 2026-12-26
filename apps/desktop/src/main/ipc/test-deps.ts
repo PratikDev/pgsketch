@@ -61,6 +61,7 @@ export function testDeps(over: Partial<IpcDeps> = {}) {
     connections: createConnectionsRepo(db),
     layouts: createLayoutsRepo(db),
     drafts: createDraftsRepo(db),
+    settings: createSettingsRepo(db),
     secrets: createSecrets(fakeSafeStorage(), () => true, 'linux'),
     files: createFiles({
       settings: createSettingsRepo(db),

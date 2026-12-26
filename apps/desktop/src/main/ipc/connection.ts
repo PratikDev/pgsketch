@@ -9,6 +9,7 @@ import { ConnectionError } from '../services/errors';
 import { createNormalizer } from '../services/normalizer';
 import { startPoller } from '../services/poller';
 import { createValidator } from '../services/validator';
+import { validateSettings } from './settings';
 import { SecretsUnavailableError } from '../services/secrets';
 import {
   dbKeyFor,
@@ -63,7 +64,10 @@ export function registerConnection(ipc: IpcRegistry, deps: IpcDeps): void {
         deps.openTask(params, { onLost }),
       );
       // a dry run opens one of its own for each run
-      const validator = createValidator(() => deps.openTask(params));
+      const validator = createValidator(
+        () => deps.openTask(params),
+        () => validateSettings(deps.settings),
+      );
       // and the database is looked at for changes made from outside
       const poller = startPoller(
         () => fingerprint(connection.query),

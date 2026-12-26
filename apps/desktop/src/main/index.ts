@@ -101,13 +101,15 @@ if (!app.requestSingleInstanceLock()) {
 
     const log = createLogger({ write: fileSink(paths.logFile) });
     const db = openAppDb(paths.dbFile);
+    const settings = createSettingsRepo(db);
     registerAllIpc(ipcMain, {
       connections: createConnectionsRepo(db),
       layouts: createLayoutsRepo(db),
       drafts: createDraftsRepo(db),
+      settings,
       secrets: createSecrets(safeStorage, () => app.isReady()),
       files: createFiles({
-        settings: createSettingsRepo(db),
+        settings,
         defaultFolder: () => app.getPath('documents'),
         showSaveDialog: (options) => {
           const window = BrowserWindow.getFocusedWindow();

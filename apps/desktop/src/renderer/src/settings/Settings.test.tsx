@@ -2,12 +2,27 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { settingsStore } from '@/stores/settings';
+import { installFakeApi } from '@/test-utils';
+import { DEFAULT_VALIDATE_SETTINGS } from '../../../shared/ipc-contract';
 import { Settings } from './Settings';
 import { isDark } from './theme';
 
-beforeEach(() => settingsStore.getState().setTheme('system'));
+beforeEach(() => {
+  settingsStore.getState().setTheme('system');
+  installFakeApi({ 'settings.getValidate': () => DEFAULT_VALIDATE_SETTINGS });
+});
 
 describe('Settings', () => {
+  test('the dialog shows every section on one screen, each under its heading', async () => {
+    render(<Settings />);
+    await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+    expect(screen.getByRole('group', { name: 'Appearance' })).toBeVisible();
+    expect(screen.getByRole('group', { name: 'Validate' })).toBeVisible();
+    expect(
+      await screen.findByRole('spinbutton', { name: 'Lock timeout' }),
+    ).toBeVisible();
+  });
+
   test('the button opens the dialog, and picking a theme keeps it', async () => {
     const user = userEvent.setup();
     render(<Settings />);

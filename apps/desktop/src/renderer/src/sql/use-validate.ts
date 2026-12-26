@@ -37,7 +37,7 @@ export interface Validation {
 /**
  * The dry run of the SQL on the server: checks that the database is still what the statements were
  * made for (if not, `onSchemaChanged` looks at the change first and the SQL is made again), asks
- * first when the server is remote, then runs it and keeps the results next to that SQL.
+ * first when the server is remote (unless the Validate settings say not to), then runs it and keeps the results next to that SQL.
  */
 export function useValidate(
   hostKind: SessionInfo['hostKind'],
@@ -85,7 +85,10 @@ export function useValidate(
           statements: migration.statements,
           fingerprint: loadedFingerprint,
         };
-        if (hostKind === 'remote')
+        if (
+          hostKind === 'remote' &&
+          (await api.settings.getValidate()).confirmRemote
+        )
           return setState({ status: 'confirming', run: next });
         await run(next);
       } catch (error) {
