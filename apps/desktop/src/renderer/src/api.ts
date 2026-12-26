@@ -19,6 +19,9 @@ const call = <C extends IpcChannel>(
 
 /** What the renderer asks of the main process, one function per use, typed from the contract. */
 export const api = {
+  app: {
+    newerRelease: () => call('app.newerRelease'),
+  },
   connection: {
     defaults: () => call('connection.defaults'),
     test: (params: ConnectionParams) => call('connection.test', params),
