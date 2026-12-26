@@ -1,6 +1,9 @@
 import { fingerprint } from '@pgsketch/core';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import type { ConnectionParams } from '../../shared/ipc-contract';
+import {
+  DEFAULT_VALIDATE_SETTINGS,
+  type ConnectionParams,
+} from '../../shared/ipc-contract';
 import { startServer, type TestServer } from '../../../test/postgres';
 import { openConnection, type ServerConnection } from './connection';
 import { startPoller } from './poller';
@@ -33,7 +36,11 @@ afterAll(async () => {
   await server?.stop();
 });
 
-const validator = () => createValidator(() => openTaskConnection(params()));
+const validator = (settings = DEFAULT_VALIDATE_SETTINGS) =>
+  createValidator(
+    () => openTaskConnection(params()),
+    () => settings,
+  );
 const current = () => fingerprint(main.query);
 const tableExists = async (name: string) =>
   (
@@ -82,7 +89,11 @@ describe('the validator on a real database', () => {
 
   test('the poller reports nothing while a run is in progress', async () => {
     const onChange = vi.fn();
-    const poller = startPoller(() => current(), onChange, 50);
+    const poller = startPoller(
+      () => current(),
+      onChange,
+      () => 50,
+    );
     const before = await current();
     poller.seen(before);
     await validator().validate(
@@ -120,6 +131,37 @@ describe('the validator on a real database', () => {
     expect(await tableExists('public.never')).toBe(false);
     await server.admin.query('DROP TABLE public.moved');
   });
+
+  test('a statement that runs past the statement timeout fails with a cancel', async () => {
+    const before = await current();
+    const result = await validator({
+      ...DEFAULT_VALIDATE_SETTINGS,
+      statementTimeoutSeconds: 1,
+    }).validate(['SELECT pg_sleep(2)'], before);
+    expect(result).toMatchObject({
+      status: 'done',
+      results: [{ status: 'failed', code: '57014' }],
+    });
+  });
+
+  test('a table another session holds with ACCESS EXCLUSIVE fails the checks with a lock timeout instead of hanging', async () => {
+    const before = await current();
+    await server.admin.query('BEGIN');
+    await server.admin.query(
+      'LOCK TABLE public.people IN ACCESS EXCLUSIVE MODE',
+    );
+    try {
+      await expect(
+        validator({
+          ...DEFAULT_VALIDATE_SETTINGS,
+          lockTimeoutSeconds: 1,
+        }).validate(['SELECT 1'], before),
+      ).rejects.toMatchObject({ code: '55P03' });
+      await expect(current()).rejects.toMatchObject({ code: '55P03' });
+    } finally {
+      await server.admin.query('ROLLBACK');
+    }
+  }, 30_000);
 
   test("runs with the connection's original search_path, so a name without a schema works", async () => {
     const before = await current();

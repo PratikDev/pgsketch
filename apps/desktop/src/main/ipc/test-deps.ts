@@ -31,6 +31,7 @@ export function fakeServerConnection(
 /** A poller that looks at nothing. */
 export const fakePoller = (): Poller => ({
   seen: vi.fn(),
+  reschedule: vi.fn(),
   stop: vi.fn(),
 });
 
@@ -57,10 +58,14 @@ export function fakeSafeStorage(
 export function testDeps(over: Partial<IpcDeps> = {}) {
   const events: { event: IpcEvent; payload: unknown }[] = [];
   const db = openAppDb(':memory:');
+  const settings = createSettingsRepo(db);
+  // no checks for changes from outside, so no test sees one
+  settings.set('database', { pollSeconds: 0 });
   const deps: IpcDeps = {
     connections: createConnectionsRepo(db),
     layouts: createLayoutsRepo(db),
     drafts: createDraftsRepo(db),
+    settings,
     secrets: createSecrets(fakeSafeStorage(), () => true, 'linux'),
     files: createFiles({
       settings: createSettingsRepo(db),
@@ -77,8 +82,6 @@ export function testDeps(over: Partial<IpcDeps> = {}) {
       ...fakeServerConnection(),
       rolledBack: (work) => work(async () => []),
     }),
-    // so far apart that no test sees one
-    pollMs: 3_600_000,
     osUser: 'tester',
     socketPath: '/var/run/postgresql',
     ...over,

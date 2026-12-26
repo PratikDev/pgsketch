@@ -80,6 +80,40 @@ const draftSchema = z.object({
 
 const positionsSchema = z.record(id, point);
 
+/** The most seconds each Validate timeout may be. The least is 1: Postgres takes 0 as no timeout. */
+export const TIMEOUT_MAX_SECONDS = {
+  lockTimeoutSeconds: 600,
+  statementTimeoutSeconds: 3600,
+} as const;
+export type TimeoutSetting = keyof typeof TIMEOUT_MAX_SECONDS;
+
+const timeoutSeconds = (setting: TimeoutSetting) =>
+  z.int().min(1).max(TIMEOUT_MAX_SECONDS[setting]);
+
+/** How Validate runs: its two timeouts, in seconds, and whether it asks first on a remote server. */
+export const validateSettingsSchema = z.object({
+  lockTimeoutSeconds: timeoutSeconds('lockTimeoutSeconds'),
+  statementTimeoutSeconds: timeoutSeconds('statementTimeoutSeconds'),
+  confirmRemote: z.boolean(),
+});
+export type ValidateSettings = z.infer<typeof validateSettingsSchema>;
+
+export const DEFAULT_VALIDATE_SETTINGS: ValidateSettings = {
+  lockTimeoutSeconds: 3,
+  statementTimeoutSeconds: 30,
+  confirmRemote: true,
+};
+
+/** How often the database is checked for changes made from outside, in seconds; 0 is never. */
+export const POLL_SECONDS = [3, 10, 30, 60, 0] as const;
+
+export const databaseSettingsSchema = z.object({
+  pollSeconds: z.literal(POLL_SECONDS),
+});
+export type DatabaseSettings = z.infer<typeof databaseSettingsSchema>;
+
+export const DEFAULT_DATABASE_SETTINGS: DatabaseSettings = { pollSeconds: 3 };
+
 /** Input schemas by channel. A channel with no input takes none (`undefined`). */
 const schemas = {
   'app.ping': z.object({ message: z.string() }),
@@ -121,6 +155,10 @@ const schemas = {
   'layout.get': z.object({ dbKey: id, tableIds: z.array(id) }),
   /** Replaces the saved positions of the database with these. */
   'layout.put': z.object({ dbKey: id, positions: positionsSchema }),
+  'settings.getValidate': z.void(),
+  'settings.putValidate': validateSettingsSchema,
+  'settings.getDatabase': z.void(),
+  'settings.putDatabase': databaseSettingsSchema,
 };
 
 export type Draft = z.infer<typeof draftSchema>;
@@ -208,6 +246,10 @@ export interface IpcResults {
   'draft.clear': void;
   'layout.get': Positions;
   'layout.put': void;
+  'settings.getValidate': ValidateSettings;
+  'settings.putValidate': void;
+  'settings.getDatabase': DatabaseSettings;
+  'settings.putDatabase': void;
 }
 
 export type IpcChannel = keyof IpcResults;

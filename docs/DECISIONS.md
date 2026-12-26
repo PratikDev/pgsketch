@@ -1577,3 +1577,63 @@ An edit the app refuses is not recorded. A foreign key drawn on the canvas used 
 `chrome/UndoRedo.tsx` puts two buttons in the top bar and listens for Ctrl+Z and Ctrl+Y on the window. The keys do nothing while an editor is open or the focus is in an input, so typing keeps the input's own undo; otherwise the key's default is prevented, so the window's Edit menu does not act on it as well.
 
 **Rationale:** every `desired` is already an immutable model that shares what an edit did not touch, so keeping the earlier ones costs little memory, and putting one back is enough: the diff, the canvas, the SQL and the saved draft all follow `desired`. Inverse operations for each of the 26 edit actions would be much more code to get wrong. A loaded, adopted or restored schema replaces the baseline the history was made against, so an undo after it would no longer undo an edit (after the SQL is run and taken, undoing the new table would offer to drop it); the history starts again. Keeping it in SQLite would save each model whole, losing the sharing, and `restore` empties it on the next start anyway.
+
+## A settings dialog, starting with the theme
+
+**Date & time:** 2026-12-20 14:30
+
+`settings/Settings.tsx` is a settings button and the dialog it opens: a shadcn `Dialog` at 80% of the window's width and height (`w-4/5 h-4/5`, which the fixed dialog takes from the window), with a vertical `Tabs` on the left, one tab per section. A section is one entry in its `SECTIONS` list. The button is in the top bar and in the top right corner of the Connect screen, so the theme can be changed before connecting.
+
+The first section, Appearance, has the theme: Light, Dark or System (the default), in a shadcn `Select`. It is kept in `stores/settings.ts`, a zustand store with the `persist` middleware on localStorage. `settings/theme.ts` (`syncTheme`, called once in `main.tsx`) puts the `dark` class and `color-scheme` on `<html>` and follows the OS while the setting is System. React Flow's `colorMode` and sonner's `theme` take the setting as it is, since both understand `system`.
+
+**Rationale:** the dark tokens were already in `main.css`, and nothing applied them. localStorage is in the app's data folder (`userData` is set to it, so `PGSKETCH_DATA_DIR` keeps tests apart), and it is read synchronously, so the first paint has the right theme; the SQLite store is reached over IPC, which would show the light theme for a moment on every start. A setting the main process needs (the Validate timeouts, the poll interval) will have to live in SQLite, but the theme only matters to the renderer.
+
+## The SQL panel's highlight colours follow the theme
+
+**Date & time:** 2026-12-20 15:10
+
+`SqlView` puts its highlight style in a CodeMirror `Compartment`: `defaultHighlightStyle` when light, `oneDarkHighlightStyle` from `@codemirror/theme-one-dark` when dark, swapped in place when the theme changes. Only the highlight style is taken from One Dark; the editor's own theme still uses the app's `--card` and `--muted` colours. `hooks/use-is-dark.ts` tells whether the app is dark by watching the `dark` class on `<html>`.
+
+**Rationale:** the default highlight colours are dark ink for a light page and hard to read on the dark card. One Dark's whole editor theme would bring its own background, which would not match the app's. Reading the class `syncTheme` already set keeps System resolved in one place, and works in jsdom, which has no `matchMedia`.
+
+## Validate settings, kept by the main process
+
+**Date & time:** 2026-12-20 16:20
+
+The settings dialog has a Validate section: the lock timeout (default 3 s, 1–600), the statement timeout (default 30 s, 1–3600), and whether to ask before validating on a remote server (default on). The three are one value, `ValidateSettings`, under the key `validate` in the SQLite `settings` table, through `settings.getValidate` and `settings.putValidate` (`main/ipc/settings.ts`). The zod schema and the defaults are in `shared/ipc-contract.ts`, and the panel checks typed timeouts against the same schema, so the renderer and the main process accept exactly the same values. A saved value the schema no longer accepts reads as the defaults.
+
+`createValidator` takes a function that gives the settings, and reads it at the start of each run, so a change applies to the next Validate without reconnecting. `useValidate` asks for the settings when the server is remote, and skips the question when `confirmRemote` is off. The panel saves on every change that is valid; a timeout field with an invalid value says what it takes and saves nothing. The switch is shadcn's `Switch`, added for this.
+
+**Rationale:** the timeouts are used by the main process, which can't read the renderer's localStorage, so they live in the SQLite store that already keeps the last Save folder. Keeping `confirmRemote` with them makes Validate's settings one value with one schema. A timeout of 0 is refused because Postgres takes it as no timeout at all, which would let a dry run wait on a lock for as long as the busiest transaction holds it.
+
+## All settings on one screen, under headings
+
+**Date & time:** 2026-12-20 16:45
+
+The settings dialog no longer has a tab per section. Every section is shown on one scrolling screen, each as a shadcn `FieldSet` with its icon and name as the `FieldLegend` and a `FieldSeparator` between sections. A section is still one entry in `SECTIONS` in `settings/Settings.tsx`: a heading, an icon and a panel. The dialog is half the window wide and 80% of its height; the settings scroll up and down inside it, never sideways. This replaces the vertical `Tabs` from "A settings dialog, starting with the theme".
+
+**Rationale:** with a few settings in each section, a menu meant a click to see each one and a mostly empty screen. A fieldset named by its legend also gives each section a name for screen readers. If the sections grow long enough to need it, a menu that scrolls to each heading can come back.
+
+## Catalog reads give up on a lock instead of waiting for ever
+
+**Date & time:** 2026-12-21 00:03
+
+Every connection now sets a 5 s `lock_timeout` when it opens (`LOCK_TIMEOUT` in `main/services/connection.ts`). The validator sets its own lock and statement timeouts at the start of its transaction, before its fingerprint check rather than after it. Its timeouts are set with `is_local`, so for the dry run they replace the connection's 5 s.
+
+**Rationale:** the fingerprint reads the catalogs, and some of the functions it uses wait for a lock on the table they describe. While another session held `ACCESS EXCLUSIVE` on a table (an `ALTER` not yet committed), the fingerprint waited with no limit. The poller, the check before Validate and the check inside it all hung, and Validate stayed on "Validating…". Now each check fails with `55P03` and Validate shows "Couldn't validate the SQL: canceling statement due to lock timeout". A fixed 5 s, and not the Validate lock timeout setting, is used on the main connection because the poller and schema loading share that connection and have nothing to do with Validate.
+
+## The zoom at which tables turn compact is a setting
+
+**Date & time:** 2026-12-26 16:22
+
+A Canvas section in Settings picks the zoom below which tables are drawn compact: never, 30%, 50%, 70% (the default, as before) or 100%. The choice is kept in the renderer's settings store next to the theme, and the canvas reads it, so a change applies at once at the current zoom. `isCompactZoom` takes the threshold instead of the fixed `COMPACT_ZOOM`, which is gone. "Never" is stored as 0, as no zoom is below it. The Theme and Compact tables fields share a `SelectField` component in `settings/`.
+
+**Rationale:** whether a table is readable at a zoom depends on the screen and the eyes, and people with large schemas want the cheaper compact nodes sooner. A fixed list rather than a free number keeps it simple and needs no validation. 100% is the top, because clicking a compact node zooms to at most 100%, and any higher threshold would leave the table compact after that click.
+
+## How often the database is checked for changes is a setting
+
+**Date & time:** 2026-12-26 18:38
+
+A Database section in Settings picks how often the poller reads the fingerprint: every 3 s (the default, as before), 10 s, 30 s, 1 min, or never (stored as 0). The main process keeps it in the SQLite settings store under `database`, beside the Validate settings, behind `settings.getDatabase` and `settings.putDatabase`. `startPoller` takes the interval as a function and reads it before each wait, and `Poller.reschedule()` starts the wait again; saving the setting calls it on the open session's poller, so a change applies at once, without reconnecting. With 0 nothing is scheduled until a reschedule finds another interval. The fixed `POLL_INTERVAL_MS` and `IpcDeps.pollMs` are gone; the test dependencies save "never" instead, so no handler test sees a reading. The renderer's read-and-save hook for the main process's settings is now one, `hooks/use-main-settings.ts`, used by Validate and Database.
+
+**Rationale:** a check every 3 s is a query every 3 s against whatever server is open, which matters on a shared production server or a metered connection. Never is safe because the poller only decides when to look: Generate SQL and Validate compare fingerprints themselves before they run. A fixed list keeps validation to one zod literal.

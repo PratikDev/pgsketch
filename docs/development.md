@@ -11,7 +11,7 @@ pnpm dev
 
 ## A database to open
 
-`pnpm db:setup` starts a throwaway Postgres 16 in Docker and loads the schema the screenshots use ([`basic.sql`](../packages/core/test/fixtures/basic.sql)) into a database called `pgsketch`. Connect with host `localhost`, port `5432`, user `postgres`, password `test`. Set `PG_VERSION` or `PG_PORT` to change the server. `pnpm db:up`, `pnpm db:load` (which recreates the database, so it can be run again) and `pnpm db:down` (which removes the server and its data) are the steps on their own.
+`pnpm db:setup` starts a throwaway Postgres 16 in Docker and loads the schema the screenshots use ([`basic.sql`](../packages/core/test/fixtures/basic.sql)) into a database called `pgsketch`. Connect with host `localhost`, port `5432`, user `postgres`, password `test`. Set `PG_VERSION`, `PG_PORT`, `PG_PASSWORD` or `PG_DATABASE` to change them. `pnpm db:up`, `pnpm db:load` (which recreates the database, so it can be run again) and `pnpm db:down` (which removes the server and its data) are the steps on their own. `pnpm db:psql` opens psql on the database inside the container.
 
 ## Commands
 

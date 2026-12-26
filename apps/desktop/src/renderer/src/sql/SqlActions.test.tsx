@@ -6,10 +6,11 @@ import { schemaStore } from '@/stores/schema';
 import { uiStore } from '@/stores/ui';
 import { fixtureModel } from '@/test-model';
 import { installFakeApi, testSession } from '@/test-utils';
-import type {
-  SessionInfo,
-  StatementResult,
-  ValidateResult,
+import {
+  DEFAULT_VALIDATE_SETTINGS,
+  type SessionInfo,
+  type StatementResult,
+  type ValidateResult,
 } from '../../../shared/ipc-contract';
 import { SqlPanel } from './SqlPanel';
 
@@ -26,6 +27,7 @@ async function setup(
     validate?: () => ValidateResult;
     save?: () => { status: 'saved'; path: string } | { status: 'cancelled' };
     fingerprint?: string;
+    confirmRemote?: boolean;
     onSchemaChanged?: () => Promise<void>;
   } = {},
 ) {
@@ -34,6 +36,10 @@ async function setup(
     'schema.casts': () => casts,
     'sql.validate': over.validate ?? (() => ({ status: 'done', results: [] })),
     'sql.save': over.save ?? (() => ({ status: 'cancelled' })),
+    'settings.getValidate': () => ({
+      ...DEFAULT_VALIDATE_SETTINGS,
+      confirmRemote: over.confirmRemote ?? true,
+    }),
   });
   render(
     <SqlPanel
@@ -233,6 +239,16 @@ describe('Validate', () => {
       }),
     );
     await waitFor(() => expect(channel('sql.validate')).toHaveLength(1));
+  });
+
+  test('a remote server is not asked about when the setting says not to', async () => {
+    const { channel } = await setup({
+      session: { host: 'db.example.com', hostKind: 'remote' },
+      confirmRemote: false,
+    });
+    await userEvent.click(button('Validate'));
+    await waitFor(() => expect(channel('sql.validate')).toHaveLength(1));
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   test('a socket is local: no question', async () => {

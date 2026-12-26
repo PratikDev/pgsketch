@@ -7,6 +7,8 @@ import type {
   IpcResults,
   Positions,
   PgsketchApi,
+  ValidateSettings,
+  DatabaseSettings,
 } from '../../shared/ipc-contract';
 
 /** Reads `window.api` when called, so a test can put its own in place. */
@@ -48,6 +50,14 @@ export const api = {
     get: (dbKey: string) => call('draft.get', { dbKey }),
     put: (dbKey: string, draft: Draft) => call('draft.put', { dbKey, draft }),
     clear: (dbKey: string) => call('draft.clear', { dbKey }),
+  },
+  settings: {
+    getValidate: () => call('settings.getValidate'),
+    putValidate: (settings: ValidateSettings) =>
+      call('settings.putValidate', settings),
+    getDatabase: () => call('settings.getDatabase'),
+    putDatabase: (settings: DatabaseSettings) =>
+      call('settings.putDatabase', settings),
   },
   layout: {
     get: (dbKey: string, tableIds: string[]) =>

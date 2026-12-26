@@ -9,12 +9,13 @@ import type { SessionInfo } from '../../../shared/ipc-contract';
 import { ChangeCount } from './ChangeCount';
 import { generateBlocker } from './generate-state';
 import { requestReload } from './reload';
+import { Settings } from '@/settings/Settings';
 import { SchemaFilter } from './SchemaFilter';
 import { UndoRedo } from './UndoRedo';
 
 /**
  * The bar above the canvas: which database is open, undo and redo, how many changes the edits make (and how many
- * are risky), the schema filter, and Generate SQL, Reload, Auto-arrange and Disconnect. Generate
+ * are risky), the schema filter, and Generate SQL, Reload, Auto-arrange, Disconnect and Settings. Generate
  * SQL is off while there is nothing to generate or it can't be trusted, and says why on hover.
  */
 export function TopBar({
@@ -78,6 +79,7 @@ export function TopBar({
         <Button variant="outline" onClick={onDisconnect}>
           Disconnect
         </Button>
+        <Settings />
       </div>
     </header>
   );

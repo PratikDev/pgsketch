@@ -1,5 +1,5 @@
 import { EditorView } from '@codemirror/view';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { describe, expect, test } from 'vitest';
 import { SqlView } from './SqlView';
 
@@ -52,5 +52,21 @@ describe('SqlView', () => {
     const { container, unmount } = render(<SqlView text={sample} />);
     unmount();
     expect(container.querySelector('.cm-editor')).toBeNull();
+  });
+
+  test('takes dark highlight colours when the app turns dark', async () => {
+    const { container } = render(<SqlView text={sample} />);
+    const keywordClass = () =>
+      [...container.querySelectorAll('.cm-line span')].find(
+        (s) => s.textContent === 'BEGIN',
+      )!.className;
+    const light = keywordClass();
+    await act(async () => {
+      document.documentElement.classList.add('dark');
+      // the hook hears of the class through a MutationObserver, after a microtask
+      await Promise.resolve();
+    });
+    expect(keywordClass()).not.toBe(light);
+    document.documentElement.classList.remove('dark');
   });
 });

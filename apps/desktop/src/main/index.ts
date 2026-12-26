@@ -17,7 +17,6 @@ import { createLogger, fileSink } from './log';
 import { resolveAppPaths } from './paths';
 import { createSession } from './session';
 import { openConnection } from './services/connection';
-import { POLL_INTERVAL_MS } from './services/poller';
 import { openTaskConnection } from './services/task-connection';
 import { createFiles } from './services/files';
 import { APP_ID } from '../shared/app-id';
@@ -101,13 +100,15 @@ if (!app.requestSingleInstanceLock()) {
 
     const log = createLogger({ write: fileSink(paths.logFile) });
     const db = openAppDb(paths.dbFile);
+    const settings = createSettingsRepo(db);
     registerAllIpc(ipcMain, {
       connections: createConnectionsRepo(db),
       layouts: createLayoutsRepo(db),
       drafts: createDraftsRepo(db),
+      settings,
       secrets: createSecrets(safeStorage, () => app.isReady()),
       files: createFiles({
-        settings: createSettingsRepo(db),
+        settings,
         defaultFolder: () => app.getPath('documents'),
         showSaveDialog: (options) => {
           const window = BrowserWindow.getFocusedWindow();
@@ -121,7 +122,6 @@ if (!app.requestSingleInstanceLock()) {
       emit,
       open: openConnection,
       openTask: openTaskConnection,
-      pollMs: POLL_INTERVAL_MS,
       osUser: userInfo().username,
       // Postgres for Windows has no Unix socket, so the Connect screen does not offer one there
       socketPath: process.platform === 'win32' ? null : '/var/run/postgresql',

@@ -163,6 +163,35 @@ test('zooming out below 70% turns tables into compact nodes, and clicking one zo
   await app.close();
 });
 
+/** Picks an option of one of the lists in Settings, by their labels. */
+async function pickSetting(window: Page, setting: string, option: string) {
+  await window.getByRole('button', { name: 'Settings' }).click();
+  await window.getByRole('combobox', { name: setting }).click();
+  await window.getByRole('option', { name: option }).click();
+  await window.keyboard.press('Escape');
+  await expect(window.getByRole('dialog', { name: 'Settings' })).toHaveCount(0);
+}
+
+test('with compact tables set to Never in Settings, zooming out keeps tables whole until it is set back', async () => {
+  const { app, window } = await launchApp();
+  await connectThroughForm(window, server, E2E_PASSWORD);
+  await expect(window.locator('[data-layout="ready"]')).toHaveCount(1);
+  await pickSetting(window, 'Compact tables', 'Never');
+  const zoomOut = window.getByRole('button', { name: 'zoom out' });
+  while ((await zoomOf(window)) >= 0.5) {
+    await zoomOut.click();
+    await window.waitForTimeout(350);
+  }
+  await expect(window.locator('.react-flow__node-table')).toHaveCount(3);
+  await expect(window.locator('.react-flow__node-compact')).toHaveCount(0);
+
+  // applies at once, at the zoom the canvas is at
+  await pickSetting(window, 'Compact tables', 'Below 70%');
+  await expect(window.locator('.react-flow__node-compact')).toHaveCount(3);
+  await expect(window.locator('.react-flow__node-table')).toHaveCount(0);
+  await app.close();
+});
+
 test('a table that was moved is where it was left after the app is restarted', async () => {
   const first = await launchApp();
   await connectThroughForm(first.window, server, E2E_PASSWORD);
@@ -1658,6 +1687,40 @@ test('Generate SQL shows the SQL and its risks, and makes it again as the edits 
   await panel.getByRole('button', { name: 'Close the SQL panel' }).click();
   await expect(panel).toHaveCount(0);
   await app.close();
+});
+
+test('with Check for changes set to Never in Settings, a change from outside shows no banner until it is turned back on', async () => {
+  test.setTimeout(120_000);
+  const extra = await startScratchServer();
+  try {
+    const { app, window } = await launchApp();
+    await connectThroughForm(window, extra, E2E_PASSWORD);
+    await expect(window.locator('[data-layout="ready"]')).toHaveCount(1);
+    await pickSetting(window, 'Check for changes', 'Never');
+    // with no edits a change is taken quietly: an edit makes it one the banner tells
+    await showTable(window, 'public.scratch');
+    await rowOf(window, 'public.scratch', 'a')
+      .getByRole('button', { name: 'a', exact: true })
+      .click();
+    await window.keyboard.type('renamed');
+    await window.keyboard.press('Tab');
+    await expect(changes(window, 1)).toBeVisible();
+
+    await extra.admin.query('ALTER TABLE public.scratch ADD COLUMN c integer');
+    const banner = window.getByText(
+      'The database schema changed outside pgsketch.',
+    );
+    // twice the usual 3 s, and nothing
+    await window.waitForTimeout(6000);
+    await expect(banner).toHaveCount(0);
+
+    // applies at once, without reconnecting
+    await pickSetting(window, 'Check for changes', 'Every 3 s');
+    await expect(banner).toBeVisible({ timeout: 10_000 });
+    await app.close();
+  } finally {
+    await extra.stop();
+  }
 });
 
 test('SQL is not made from a schema that changed under the edits: an unrelated change blocks it', async () => {

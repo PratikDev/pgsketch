@@ -1,19 +1,31 @@
-// A throwaway Postgres in Docker to point the dev app at. Usage: node scripts/dev-db.ts up|load|down
+// A throwaway Postgres in Docker to point the dev app at. Usage: node scripts/dev-db.ts up|load|psql|down
 //   up    starts it detached and waits until it takes connections
-//   load  (re)creates the database `pgsketch` from packages/core/test/fixtures/basic.sql
+//   load  (re)creates the database from packages/core/test/fixtures/basic.sql
+//   psql  opens psql on that database in the container
 //   down  stops and removes it (the data goes with it)
-// Connect with host localhost, user postgres, password test, database pgsketch. PG_VERSION (default 16) and PG_PORT
-// (default 5432) change the server. Node runs this file as it is (it only uses syntax that can be erased), and it
+// Connect with host localhost, user postgres, password test, database pgsketch. PG_VERSION (default 16), PG_PORT
+// (default 5432), PG_PASSWORD (default test) and PG_DATABASE (default pgsketch) change them. Node runs this file as it is (it only uses syntax that can be erased), and it
 // calls no shell, so it works the same in bash, PowerShell and cmd.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+type DbConf = {
+  version: string;
+  port: string;
+  password: string;
+  database: string;
+};
+
 export const NAME = 'pgsketch-dev-pg';
 
-export const runArgs = (version: string, port: string): string[] => [
+export const runArgs = (
+  version: string,
+  port: string,
+  password: string,
+): string[] => [
   ...['run', '-d', '--rm', '--name', NAME],
-  ...['-e', 'POSTGRES_PASSWORD=test', '-p', `${port}:5432`],
+  ...['-e', `POSTGRES_PASSWORD=${password}`, '-p', `${port}:5432`],
   `postgres:${version}`,
 ];
 
@@ -49,10 +61,15 @@ function must(result: ReturnType<typeof docker>, what: string): void {
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function up(version: string, port: string): Promise<void> {
+async function up({
+  version,
+  port,
+  password,
+  database,
+}: DbConf): Promise<void> {
   if (listed(false))
     return console.log(`${NAME} is already running on port ${port}`);
-  must(docker(runArgs(version, port)), 'docker run');
+  must(docker(runArgs(version, port, password)), 'docker run');
   for (;;) {
     // Postgres logs to stderr, which `docker logs` passes on as its own
     const logs = docker(['logs', NAME]);
@@ -68,30 +85,32 @@ async function up(version: string, port: string): Promise<void> {
       `Postgres ${version} is ready:`,
       `localhost:${port}`,
       'user postgres',
-      'password test',
-      'database pgsketch',
+      `password ${password}`,
+      `database ${database}`,
+      `Connection string: postgres://postgres:${encodeURIComponent(password)}@localhost:${port}/${encodeURIComponent(database)}`,
     ].join('\n'),
   );
 }
 
-function load(): void {
+function load({ database }: DbConf): void {
+  // psql quotes :"db" as an identifier; it only does that on stdin, not in -c
   must(
     docker(
-      psqlArgs(
-        '-q',
-        '-c',
-        'DROP DATABASE IF EXISTS pgsketch',
-        '-c',
-        'CREATE DATABASE pgsketch',
-      ),
+      psqlArgs('-q', '-v', `db=${database}`),
+      'DROP DATABASE IF EXISTS :"db";\nCREATE DATABASE :"db";\n',
     ),
     'recreating the database',
   );
   must(
-    docker(psqlArgs('-q', '-d', 'pgsketch'), readFileSync(FIXTURE, 'utf8')),
+    docker(psqlArgs('-q', '-d', database), readFileSync(FIXTURE, 'utf8')),
     'loading basic.sql',
   );
-  console.log('Loaded basic.sql into the database pgsketch');
+  console.log(`Loaded basic.sql into the database ${database}`);
+}
+
+function psql({ database }: DbConf): void {
+  const args = ['exec', '-it', NAME, 'psql', '-U', 'postgres', '-d', database];
+  process.exit(spawnSync('docker', args, { stdio: 'inherit' }).status ?? 1);
 }
 
 function down(): void {
@@ -102,13 +121,20 @@ function down(): void {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [verb] = process.argv.slice(2);
-  const version = process.env.PG_VERSION ?? '16';
-  const port = process.env.PG_PORT ?? '5432';
-  if (verb === 'up') await up(version, port);
-  else if (verb === 'load') load();
+
+  const dbConf: DbConf = {
+    version: process.env.PG_VERSION ?? '16',
+    port: process.env.PG_PORT ?? '5432',
+    password: process.env.PG_PASSWORD ?? 'test',
+    database: process.env.PG_DATABASE ?? 'pgsketch',
+  };
+
+  if (verb === 'up') await up(dbConf);
+  else if (verb === 'load') load(dbConf);
+  else if (verb === 'psql') psql(dbConf);
   else if (verb === 'down') down();
   else {
-    console.error('Usage: node scripts/dev-db.ts up|load|down');
+    console.error('Usage: node scripts/dev-db.ts up|load|psql|down');
     process.exit(2);
   }
 }

@@ -11,6 +11,7 @@
     "db:up": "node apps/desktop/scripts/dev-db.ts up",
     "db:load": "node apps/desktop/scripts/dev-db.ts load",
     "db:setup": "pnpm db:up && pnpm db:load",
+    "db:psql": "node apps/desktop/scripts/dev-db.ts psql",
     "db:down": "node apps/desktop/scripts/dev-db.ts down",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",

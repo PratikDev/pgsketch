@@ -7,6 +7,7 @@ import type { openTaskConnection } from '../services/task-connection';
 import type { ConnectionsRepo } from '../store/connections';
 import type { DraftsRepo } from '../store/drafts';
 import type { LayoutsRepo } from '../store/layouts';
+import type { SettingsRepo } from '../store/settings';
 
 /** Sends an event to every window. */
 export type EmitEvent = <E extends IpcEvent>(
@@ -19,6 +20,7 @@ export interface IpcDeps {
   connections: ConnectionsRepo;
   layouts: LayoutsRepo;
   drafts: DraftsRepo;
+  settings: SettingsRepo;
   secrets: Secrets;
   files: Files;
   session: Session;
@@ -28,8 +30,6 @@ export interface IpcDeps {
   /** The way the connections for expression normalization are opened. */
   openTask: typeof openTaskConnection;
   /** The operating system user, for the local socket's default. */
-  /** How often the open database is looked at for changes from outside. */
-  pollMs: number;
   osUser: string;
   socketPath: string | null;
 }

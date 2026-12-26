@@ -3,6 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Settings } from '@/settings/Settings';
 import type { SessionInfo } from '../../../../shared/ipc-contract';
 import type { Mode } from './connect-schema';
 import { ConnectionFields } from './ConnectionFields';
@@ -28,7 +29,10 @@ export function Connect({
     (m) => m.mode !== 'socket' || defaults.socketPath !== null,
   );
   return (
-    <main className="flex min-h-screen items-center justify-center p-6">
+    <main className="relative flex min-h-screen items-center justify-center p-6">
+      <div className="absolute top-4 right-4">
+        <Settings />
+      </div>
       <Card className="w-full max-w-xl">
         <CardHeader>
           <CardTitle>

@@ -5,9 +5,9 @@ import type { TableView } from './model-view';
 
 export type CompactNodeType = Node<TableView, 'compact'>;
 
-/** Below this zoom a table is drawn as a name and a count: its rows would be too small to read. */
-export const COMPACT_ZOOM = 0.7;
-export const isCompactZoom = (zoom: number): boolean => zoom < COMPACT_ZOOM;
+/** Whether a table is drawn compact at `zoom`, with the compact zoom from the settings. */
+export const isCompactZoom = (zoom: number, below: number): boolean =>
+  zoom < below;
 
 /**
  * A table zoomed far out: its name and how many columns it has. The foreign key lines still need
