@@ -84,6 +84,7 @@ export function testDeps(over: Partial<IpcDeps> = {}) {
     }),
     osUser: 'tester',
     socketPath: '/var/run/postgresql',
+    appVersion: '0.1.0',
     ...over,
   };
   return { deps, events };

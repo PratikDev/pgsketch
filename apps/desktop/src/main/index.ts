@@ -125,6 +125,7 @@ if (!app.requestSingleInstanceLock()) {
       osUser: userInfo().username,
       // Postgres for Windows has no Unix socket, so the Connect screen does not offer one there
       socketPath: process.platform === 'win32' ? null : '/var/run/postgresql',
+      appVersion: app.getVersion(),
     });
     log.info('pgsketch started', { dataDir: paths.dataDir });
 

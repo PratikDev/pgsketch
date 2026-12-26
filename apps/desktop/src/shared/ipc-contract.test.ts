@@ -32,6 +32,7 @@ const examples: Record<IpcChannel, { valid: unknown[]; invalid: unknown[] }> = {
     valid: [{ message: 'hi' }, { message: '' }],
     invalid: [undefined, {}, { message: 1 }, 'hi', null],
   },
+  'app.newerRelease': { valid: [undefined], invalid: [{}, 'x'] },
   'connection.defaults': { valid: [undefined], invalid: [{}, 'x'] },
   'connection.test': {
     valid: [params],

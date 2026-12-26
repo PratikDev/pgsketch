@@ -32,4 +32,6 @@ export interface IpcDeps {
   /** The operating system user, for the local socket's default. */
   osUser: string;
   socketPath: string | null;
+  /** The running app's version, to compare with the latest release. */
+  appVersion: string;
 }
