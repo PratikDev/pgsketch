@@ -1,4 +1,4 @@
-/* global document, navigator, fetch, setTimeout */
+/* global document, navigator, fetch, setTimeout, location, matchMedia, URLSearchParams */
 // userAgentData is Chromium-only; Firefox and Safari fall back to the userAgent string.
 const platform = navigator.userAgentData?.platform ?? navigator.userAgent;
 // null on any other OS: its buttons keep the releases-page fallback.
@@ -61,3 +61,19 @@ fetch('https://api.github.com/repos/pratikdev/pgsketch/releases/latest')
     }
   })
   .catch(() => {});
+
+// `?os=` from the app's update notice: scroll to that system's download and mark it. Any other value
+// (`unknown` included) matches no card, so nothing moves.
+const picked = { linux: 'linux', windows: 'windows' }[
+  new URLSearchParams(location.search).get('os')
+];
+const card = picked && document.querySelector(`.card[data-os="${picked}"]`);
+if (card) {
+  card.classList.add('picked');
+  card.scrollIntoView({
+    block: 'center',
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'auto'
+      : 'smooth',
+  });
+}

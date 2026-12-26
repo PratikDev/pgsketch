@@ -10,6 +10,8 @@
   --added: oklch(0.627 0.194 149.2);
   --modified: oklch(0.769 0.188 70.1);
   --border: oklch(0.922 0 0);
+  /* the app's focus ring colour */
+  --ring: oklch(0.708 0 0);
   /* the app's dark muted text and border, for the terminal card */
   --term-dim: oklch(0.708 0 0);
   --term-border: oklch(1 0 0 / 10%);
@@ -545,6 +547,21 @@ h2 {
   box-shadow: 0 6px 16px -8px oklch(0 0 0 / 30%);
 }
 
+/* the download the app's update notice asked for (`?os=`): a ring that pulses outwards */
+.card.picked {
+  border-color: var(--primary);
+  animation: pulse 1.6s ease-out infinite;
+}
+
+@keyframes pulse {
+  from {
+    box-shadow: 0 0 0 0 var(--ring);
+  }
+  to {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+
 .card span {
   display: flex;
   flex-direction: column;
@@ -608,5 +625,10 @@ h2 {
   * {
     animation: none !important;
     transition: none !important;
+  }
+
+  /* no pulse, so the picked download keeps a still ring */
+  .card.picked {
+    box-shadow: 0 0 0 3px var(--ring);
   }
 }

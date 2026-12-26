@@ -1653,3 +1653,11 @@ At startup the renderer calls `app.newerRelease` once (`chrome/update-check.ts`,
 `docs/media/hero.gif` is deleted, and the README's first picture is now `site/assets/canvas.png`, the canvas on a twelve-table store schema that the site's hero also shows. `docs/development.md` says that picture is taken by hand.
 
 **Rationale:** 0.2.0 added undo, redo and a settings button to the top bar, and `hero.gif` was cut from a film whose source is not in the repository, so it could not be made again with the new screen. One hand-taken picture shared by the site and the README is one picture to retake when the screen changes.
+
+## The download page scrolls to the download the update notice asked for
+
+**Date & time:** 2026-12-27 12:30
+
+`site/main.js` reads `?os=` on the download page. For `linux` or `windows` it adds `picked` to the card with that `data-os`, which gives it a ring in the app's focus colour (`--ring`, copied into `site/style.css`) that pulses outwards as a growing, fading `box-shadow`, or stays still for reduced motion, and scrolls it to the middle of the screen, smoothly unless the visitor asked for reduced motion. Any other value, `unknown` included, and no parameter at all leave the page as it was. Only those two values are looked up, so the query never reaches a selector.
+
+**Rationale:** the update notice already knows the person's system, which is more reliable than the browser's user agent the page guesses from. A page opened without the parameter is someone browsing, and moving it would be unexpected.
