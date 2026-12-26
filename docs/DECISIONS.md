@@ -1595,3 +1595,21 @@ The first section, Appearance, has the theme: Light, Dark or System (the default
 `SqlView` puts its highlight style in a CodeMirror `Compartment`: `defaultHighlightStyle` when light, `oneDarkHighlightStyle` from `@codemirror/theme-one-dark` when dark, swapped in place when the theme changes. Only the highlight style is taken from One Dark; the editor's own theme still uses the app's `--card` and `--muted` colours. `hooks/use-is-dark.ts` tells whether the app is dark by watching the `dark` class on `<html>`.
 
 **Rationale:** the default highlight colours are dark ink for a light page and hard to read on the dark card. One Dark's whole editor theme would bring its own background, which would not match the app's. Reading the class `syncTheme` already set keeps System resolved in one place, and works in jsdom, which has no `matchMedia`.
+
+## Validate settings, kept by the main process
+
+**Date & time:** 2026-12-20 16:20
+
+The settings dialog has a Validate section: the lock timeout (default 3 s, 1–600), the statement timeout (default 30 s, 1–3600), and whether to ask before validating on a remote server (default on). The three are one value, `ValidateSettings`, under the key `validate` in the SQLite `settings` table, through `settings.getValidate` and `settings.putValidate` (`main/ipc/settings.ts`). The zod schema and the defaults are in `shared/ipc-contract.ts`, and the panel checks typed timeouts against the same schema, so the renderer and the main process accept exactly the same values. A saved value the schema no longer accepts reads as the defaults.
+
+`createValidator` takes a function that gives the settings, and reads it at the start of each run, so a change applies to the next Validate without reconnecting. `useValidate` asks for the settings when the server is remote, and skips the question when `confirmRemote` is off. The panel saves on every change that is valid; a timeout field with an invalid value says what it takes and saves nothing. The switch is shadcn's `Switch`, added for this.
+
+**Rationale:** the timeouts are used by the main process, which can't read the renderer's localStorage, so they live in the SQLite store that already keeps the last Save folder. Keeping `confirmRemote` with them makes Validate's settings one value with one schema. A timeout of 0 is refused because Postgres takes it as no timeout at all, which would let a dry run wait on a lock for as long as the busiest transaction holds it.
+
+## All settings on one screen, under headings
+
+**Date & time:** 2026-12-20 16:45
+
+The settings dialog no longer has a tab per section. Every section is shown on one scrolling screen, each as a shadcn `FieldSet` with its icon and name as the `FieldLegend` and a `FieldSeparator` between sections. A section is still one entry in `SECTIONS` in `settings/Settings.tsx`: a heading, an icon and a panel. The dialog is half the window wide and 80% of its height; the settings scroll up and down inside it, never sideways. This replaces the vertical `Tabs` from "A settings dialog, starting with the theme".
+
+**Rationale:** with a few settings in each section, a menu meant a click to see each one and a mostly empty screen. A fieldset named by its legend also gives each section a name for screen readers. If the sections grow long enough to need it, a menu that scrolls to each heading can come back.
