@@ -1,12 +1,3 @@
-import {
-  DatabaseIcon,
-  NetworkIcon,
-  PaletteIcon,
-  PlayCircleIcon,
-  SettingsIcon,
-  type LucideIcon,
-} from 'lucide-react';
-import { Fragment, type ComponentType } from 'react';
 import { Hint } from '@/components/Hint';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,6 +9,15 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { FieldLegend, FieldSeparator, FieldSet } from '@/components/ui/field';
+import {
+  DatabaseIcon,
+  NetworkIcon,
+  PaletteIcon,
+  PlayCircleIcon,
+  SettingsIcon,
+  type LucideIcon,
+} from 'lucide-react';
+import { Fragment, type ComponentType } from 'react';
 import { AppearanceSettings } from './AppearanceSettings';
 import { CanvasSettings } from './CanvasSettings';
 import { DatabaseSettings } from './DatabaseSettings';
@@ -43,7 +43,7 @@ export function Settings() {
         </DialogTrigger>
       </Hint>
       {/* the dialog is fixed, so a fraction is of the window */}
-      <DialogContent className="flex h-4/5 w-1/2 max-w-none flex-col sm:max-w-none">
+      <DialogContent className="flex h-4/6 w-1/2 max-w-none flex-col gap-6 p-6 sm:max-w-none">
         <DialogHeader>
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription className="sr-only">
@@ -56,7 +56,7 @@ export function Settings() {
             <Fragment key={label}>
               {index > 0 && <FieldSeparator />}
               <FieldSet>
-                <FieldLegend className="flex items-center gap-2">
+                <FieldLegend className="mb-3 flex items-center gap-2">
                   <Icon className="size-4 text-muted-foreground" />
                   {label}
                 </FieldLegend>
