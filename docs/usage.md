@@ -14,7 +14,7 @@ Tick **Remember this connection** to save it. The password is encrypted with you
 
 Every schema that is not a system schema is drawn as a table node, with its foreign keys as lines between them (crow's feet for the many side, a loop for a table that points at itself). Pick which schemas to show with **Schemas**, and lay the tables out again with **Auto-arrange**; otherwise positions stay where you put them, per database, and come back next time.
 
-Below 70% zoom, tables shrink to a name and a column count and panning stays smooth; click one to zoom to it. Zoomed in on a very large schema the canvas is slow: a pan across 100 tables cost several seconds a move on the machine it was measured on, so for hundreds of tables show a few schemas at a time. Making that fast is the next performance task.
+Below 70% zoom (you can change it, or turn it off, in [Settings](#settings)), tables shrink to a name and a column count and panning stays smooth; click one to zoom to it. Zoomed in on a very large schema the canvas is slow: a pan across 100 tables cost several seconds a move on the machine it was measured on, so for hundreds of tables show a few schemas at a time. Making that fast is the next performance task.
 
 ## Editing
 
@@ -61,13 +61,22 @@ New constraints and indexes are named the way Postgres names them (`t_pkey`, `t_
 
 ## Validate, Copy and Save
 
-**Validate** runs the migration inside `BEGIN … ROLLBACK` on a connection of its own, one statement at a time, with a 3 s lock timeout and a 30 s statement timeout, and shows which statements passed and where it stopped. Nothing is kept. The connection uses your original `search_path`, so it predicts your own run. If the host is not your own machine, it asks first, because a dry run still takes locks.
+**Validate** runs the migration inside `BEGIN … ROLLBACK` on a connection of its own, one statement at a time, with a lock timeout and a statement timeout (3 s and 30 s unless you change them in [Settings](#settings)), and shows which statements passed and where it stopped. Nothing is kept. The connection uses your original `search_path`, so it predicts your own run. If the host is not your own machine, it asks first, because a dry run still takes locks; you can turn the question off in Settings. If another session holds a table locked so that even reads wait (an `ALTER` it hasn't committed), Validate gives up after the lock timeout and says so instead of waiting.
 
 **Copy** puts the SQL on the clipboard. **Save** opens the save dialog in the folder you last saved to, with a name like `20261101_120000_pgsketch.sql`.
 
+## Settings
+
+The gear button, in the top bar or the corner of the Connect screen, opens Settings. Changes apply at once; there is nothing to save.
+
+- **Appearance:** the theme, light, dark or the system's (the default). The canvas, the SQL panel and the notices follow it.
+- **Canvas:** the zoom below which tables are drawn compact: 30%, 50%, 70% (the default), 100%, or never.
+- **Database:** how often the database is checked for changes made outside PGSketch: every 3 s (the default), 10 s, 30 s, 1 min, or never. With never, the banner does not show, but Generate SQL and Validate still check before they run, so a stale view still cannot produce a migration.
+- **Validate:** the lock timeout (1–600 s) and the statement timeout (1–3600 s) of the dry run, and whether to ask before validating on a server that is not your own machine. They apply from the next Validate.
+
 ## When the database changes underneath you
 
-PGSketch fingerprints the catalogs every three seconds and when the window gets focus. If a change is exactly what your edits describe (you ran the SQL), it adopts the new schema, keeps your layout, and shows "Changes applied". If it is something else, it blocks Generate SQL and Validate with a banner until you reload, which asks before it discards your edits. A restart after running the SQL while the app was closed is told the same way. Generate SQL and Validate check the fingerprint themselves first, so a stale view can never produce a migration.
+PGSketch fingerprints the catalogs every three seconds (you can change it, or turn it off, in [Settings](#settings)). If a change is exactly what your edits describe (you ran the SQL), it adopts the new schema, keeps your layout, and shows "Changes applied". If it is something else, it blocks Generate SQL and Validate with a banner until you reload, which asks before it discards your edits. A restart after running the SQL while the app was closed is told the same way. Generate SQL and Validate check the fingerprint themselves first, so a stale view can never produce a migration.
 
 ## Read-only objects
 

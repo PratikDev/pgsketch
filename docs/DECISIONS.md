@@ -1621,3 +1621,19 @@ The settings dialog no longer has a tab per section. Every section is shown on o
 Every connection now sets a 5 s `lock_timeout` when it opens (`LOCK_TIMEOUT` in `main/services/connection.ts`). The validator sets its own lock and statement timeouts at the start of its transaction, before its fingerprint check rather than after it. Its timeouts are set with `is_local`, so for the dry run they replace the connection's 5 s.
 
 **Rationale:** the fingerprint reads the catalogs, and some of the functions it uses wait for a lock on the table they describe. While another session held `ACCESS EXCLUSIVE` on a table (an `ALTER` not yet committed), the fingerprint waited with no limit. The poller, the check before Validate and the check inside it all hung, and Validate stayed on "Validating…". Now each check fails with `55P03` and Validate shows "Couldn't validate the SQL: canceling statement due to lock timeout". A fixed 5 s, and not the Validate lock timeout setting, is used on the main connection because the poller and schema loading share that connection and have nothing to do with Validate.
+
+## The zoom at which tables turn compact is a setting
+
+**Date & time:** 2026-12-26 16:22
+
+A Canvas section in Settings picks the zoom below which tables are drawn compact: never, 30%, 50%, 70% (the default, as before) or 100%. The choice is kept in the renderer's settings store next to the theme, and the canvas reads it, so a change applies at once at the current zoom. `isCompactZoom` takes the threshold instead of the fixed `COMPACT_ZOOM`, which is gone. "Never" is stored as 0, as no zoom is below it. The Theme and Compact tables fields share a `SelectField` component in `settings/`.
+
+**Rationale:** whether a table is readable at a zoom depends on the screen and the eyes, and people with large schemas want the cheaper compact nodes sooner. A fixed list rather than a free number keeps it simple and needs no validation. 100% is the top, because clicking a compact node zooms to at most 100%, and any higher threshold would leave the table compact after that click.
+
+## How often the database is checked for changes is a setting
+
+**Date & time:** 2026-12-26 18:38
+
+A Database section in Settings picks how often the poller reads the fingerprint: every 3 s (the default, as before), 10 s, 30 s, 1 min, or never (stored as 0). The main process keeps it in the SQLite settings store under `database`, beside the Validate settings, behind `settings.getDatabase` and `settings.putDatabase`. `startPoller` takes the interval as a function and reads it before each wait, and `Poller.reschedule()` starts the wait again; saving the setting calls it on the open session's poller, so a change applies at once, without reconnecting. With 0 nothing is scheduled until a reschedule finds another interval. The fixed `POLL_INTERVAL_MS` and `IpcDeps.pollMs` are gone; the test dependencies save "never" instead, so no handler test sees a reading. The renderer's read-and-save hook for the main process's settings is now one, `hooks/use-main-settings.ts`, used by Validate and Database.
+
+**Rationale:** a check every 3 s is a query every 3 s against whatever server is open, which matters on a shared production server or a metered connection. Never is safe because the poller only decides when to look: Generate SQL and Validate compare fingerprints themselves before they run. A fixed list keeps validation to one zod literal.
