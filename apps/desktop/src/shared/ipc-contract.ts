@@ -117,6 +117,8 @@ export const DEFAULT_DATABASE_SETTINGS: DatabaseSettings = { pollSeconds: 3 };
 /** Input schemas by channel. A channel with no input takes none (`undefined`). */
 const schemas = {
   'app.ping': z.object({ message: z.string() }),
+  /** The latest GitHub release, when it is newer than the running app. */
+  'app.newerRelease': z.void(),
   'connection.defaults': z.void(),
   'connection.test': connectionParamsSchema,
   'connection.open': z.object({
@@ -224,9 +226,16 @@ export type ValidateResult =
 export type SaveResult =
   { status: 'saved'; path: string } | { status: 'cancelled' };
 
+/** A release newer than the running app: its version and the site's download page for this OS. */
+export interface NewerRelease {
+  version: string;
+  url: string;
+}
+
 /** What each channel returns. */
 export interface IpcResults {
   'app.ping': { message: string };
+  'app.newerRelease': NewerRelease | null;
   'connection.defaults': ConnectionDefaults;
   'connection.test': ConnectionTestResult;
   'connection.open': OpenResult;
