@@ -74,6 +74,10 @@ The gear button, in the top bar or the corner of the Connect screen, opens Setti
 - **Database:** how often the database is checked for changes made outside PGSketch: every 3 s (the default), 10 s, 30 s, 1 min, or never. With never, the banner does not show, but Generate SQL and Validate still check before they run, so a stale view still cannot produce a migration.
 - **Validate:** the lock timeout (1–600 s) and the statement timeout (1–3600 s) of the dry run, and whether to ask before validating on a server that is not your own machine. They apply from the next Validate.
 
+## Updates
+
+Each time PGSketch starts, it asks GitHub once whether a newer release is out. Nothing about you or your databases is sent; it is a plain request for the latest release. If there is a newer one, a notice says "Update available", and **Download** opens the download page for your system in the browser. Close the notice to dismiss it until the next start. Offline, or if GitHub doesn't answer, nothing is shown.
+
 ## When the database changes underneath you
 
 PGSketch fingerprints the catalogs every three seconds (you can change it, or turn it off, in [Settings](#settings)). If a change is exactly what your edits describe (you ran the SQL), it adopts the new schema, keeps your layout, and shows "Changes applied". If it is something else, it blocks Generate SQL and Validate with a banner until you reload, which asks before it discards your edits. A restart after running the SQL while the app was closed is told the same way. Generate SQL and Validate check the fingerprint themselves first, so a stale view can never produce a migration.
