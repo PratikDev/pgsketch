@@ -2,9 +2,9 @@ import { expect, test } from 'vitest';
 import { NAME, psqlArgs, readyCount, runArgs } from './dev-db';
 
 test('the container is named, published on the chosen port and given the password', () => {
-  expect(runArgs('15', '5433')).toEqual([
+  expect(runArgs('15', '5433', 'secret')).toEqual([
     ...['run', '-d', '--rm', '--name', NAME],
-    ...['-e', 'POSTGRES_PASSWORD=test', '-p', '5433:5432'],
+    ...['-e', 'POSTGRES_PASSWORD=secret', '-p', '5433:5432'],
     'postgres:15',
   ]);
 });
