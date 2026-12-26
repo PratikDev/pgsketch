@@ -8,7 +8,7 @@ PGSketch is a desktop app for Linux and Windows for changing a Postgres schema o
 [![Download](https://img.shields.io/badge/download-Linux%20%7C%20Windows-336791)](https://pgsketch.pages.dev/download/)
 [![Release](https://img.shields.io/github/v/release/PratikDev/pgsketch?label=release&color=336791)](https://github.com/PratikDev/pgsketch/releases)
 
-![Two failed hand-typed ALTER TABLE statements at 17:58, then the same rename drawn on the canvas, the SQL written, and a dry run that keeps nothing](docs/media/hero.gif)
+![The PGSketch canvas, showing a store's tables across three schemas and their foreign keys](site/assets/canvas.png)
 
 ## Install
 

@@ -1637,3 +1637,11 @@ A Canvas section in Settings picks the zoom below which tables are drawn compact
 A Database section in Settings picks how often the poller reads the fingerprint: every 3 s (the default, as before), 10 s, 30 s, 1 min, or never (stored as 0). The main process keeps it in the SQLite settings store under `database`, beside the Validate settings, behind `settings.getDatabase` and `settings.putDatabase`. `startPoller` takes the interval as a function and reads it before each wait, and `Poller.reschedule()` starts the wait again; saving the setting calls it on the open session's poller, so a change applies at once, without reconnecting. With 0 nothing is scheduled until a reschedule finds another interval. The fixed `POLL_INTERVAL_MS` and `IpcDeps.pollMs` are gone; the test dependencies save "never" instead, so no handler test sees a reading. The renderer's read-and-save hook for the main process's settings is now one, `hooks/use-main-settings.ts`, used by Validate and Database.
 
 **Rationale:** a check every 3 s is a query every 3 s against whatever server is open, which matters on a shared production server or a metered connection. Never is safe because the poller only decides when to look: Generate SQL and Validate compare fingerprints themselves before they run. A fixed list keeps validation to one zod literal.
+
+## The README opens with the site's canvas picture, not `hero.gif`
+
+**Date & time:** 2026-12-26 22:45
+
+`docs/media/hero.gif` is deleted, and the README's first picture is now `site/assets/canvas.png`, the canvas on a twelve-table store schema that the site's hero also shows. `docs/development.md` says that picture is taken by hand.
+
+**Rationale:** 0.2.0 added undo, redo and a settings button to the top bar, and `hero.gif` was cut from a film whose source is not in the repository, so it could not be made again with the new screen. One hand-taken picture shared by the site and the README is one picture to retake when the screen changes.
