@@ -2,10 +2,13 @@
 
 ## Project Structure
 
-pgsketch is a pnpm workspace (`pnpm-lock.yaml`) with two packages. The full design lives in `docs/pgsketch — Build Plan (0.1.0).md`.
+pgsketch is a pnpm workspace (`pnpm-lock.yaml`) with four packages, plus the static website. The full design lives in `docs/pgsketch — Build Plan (0.1.0).md`.
 
 - `packages/core`: pure TypeScript (schema model, introspection, diff, SQL rendering). No Electron, React or `pg` dependency. Tests live in `packages/core/test/`.
 - `apps/desktop`: the Electron app, built with electron-vite. Main process in `src/main/`, preload in `src/preload/`, React renderer in `src/renderer/src/`.
+- `packages/npx`: the `pgsketch` npm package behind `npx pgsketch@latest`, which downloads and runs the latest release. Plain JavaScript, tested with `node --test`.
+- `packages/site`: tooling for the website, not deployed. It generates `site/changelog/index.html` from `CHANGELOG.md`. Tests live in `packages/site/test/`.
+- `site/`: the website (pgsketch.pages.dev), plain HTML, CSS and `main.js` with no build step, deployed as it is. `site/changelog/index.html` is generated: never edit it by hand.
 
 ## Build, Test, and Development Commands
 
@@ -21,6 +24,7 @@ Run these from the repo root unless noted:
 - `pnpm --filter @pgsketch/desktop build` typechecks and builds the app.
 - `pnpm --filter @pgsketch/desktop start` previews the production build.
 - `pnpm --filter @pgsketch/desktop test:e2e` builds the app and runs the Playwright tests. It needs a display (`xvfb-run` in CI).
+- `pnpm site:changelog` regenerates `site/changelog/index.html`; run it and commit the result whenever `CHANGELOG.md` or `site/download/index.html` changes. `pnpm site:changelog --check` (run in CI) fails when the page is stale.
 - To add a shadcn component, run `pnpm dlx shadcn@4.22.1 add <component>` from `apps/desktop`.
 
 ## Coding Style & Naming Conventions

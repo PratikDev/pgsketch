@@ -1,6 +1,6 @@
 {
   "name": "@pgsketch/desktop",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "license": "MIT",
   "description": "Edit a Postgres schema on a canvas and generate the migration SQL",
   "homepage": "https://github.com/PratikDev/pgsketch",

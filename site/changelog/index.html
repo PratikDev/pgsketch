@@ -1,0 +1,142 @@
+<!doctype html>
+<!-- made by `pnpm site:changelog` from CHANGELOG.md: edit that, not this file -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PGSketch changelog</title>
+    <meta name="description" content="What changed in each release of PGSketch, with its downloads." />
+    <link rel="canonical" href="https://pgsketch.pages.dev/changelog/" />
+    <link rel="icon" href="../assets/icon.png" />
+    <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist@5/index.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@fontsource-variable/geist-mono@5/index.css"
+    />
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap bar">
+        <a class="brand" href="../"><b>PG</b><span>Sketch</span></a>
+        <nav class="nav">
+          <a class="link" href="../download/">Download</a>
+          <a class="link" href="./" aria-current="page">Changelog</a>
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            class="link gh"
+            href="https://github.com/pratikdev/pgsketch"
+            aria-label="GitHub"
+            ><img src="../assets/github.svg" alt="" width="22" height="22"
+          /></a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap changelog">
+      <section class="hero">
+        <h1>Changelog</h1>
+        <p class="lede">What changed in each release of PGSketch.</p>
+      </section>
+      <section class="release" id="v0.2.0">
+  <h2><a href="#v0.2.0">0.2.0</a> <time datetime="2026-12-27">27 December 2026</time></h2>
+  <div class="files" data-release="v0.2.0">
+    <a target="_blank" rel="noopener noreferrer" class="link small" href="https://github.com/pratikdev/pgsketch/releases/tag/v0.2.0">All files on GitHub</a>
+  </div>
+  <h3>Added</h3>
+<ul>
+<li><strong>Undo and redo.</strong> Ctrl+Z undoes an edit and Ctrl+Y redoes it, or use the new buttons in the top bar. The last 100 edits can be undone; moving tables is not undone.</li>
+<li><strong>Update notice.</strong> At startup PGSketch checks GitHub once for a newer release, and if there is one, a notice offers a Download button that opens the download page for your system. It shows nothing when offline.</li>
+<li><strong>Settings.</strong> A settings button in the top bar, and on the Connect screen, opens a dialog with:<ul>
+<li><strong>Theme</strong>: light, dark or follow the system (the default). In dark mode the SQL panel uses One Dark highlight colours.</li>
+<li><strong>Compact tables</strong>: the zoom below which tables are drawn compact: never, 30%, 50%, 70% (the default) or 100%.</li>
+<li><strong>Change checks</strong>: how often the database is checked for changes: every 3 s (the default), 10 s, 30 s, 1 min or never. Generate SQL and Validate still check before they run.</li>
+<li><strong>Validate</strong>: the lock timeout (default 3 s) and statement timeout (default 30 s) of the dry run, and whether to ask before validating on a remote server.</li>
+</ul>
+</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>Loading a schema, checking for changes and Validate no longer hang while another session holds a lock on a table; they give up after a few seconds and say why.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li><strong>Large schemas are much faster.</strong> On a 1,000-table database, the first tables show in about 1 second instead of 84, dragging the canvas runs at 60 fps instead of 2–25, and renaming a column takes a fraction of a second instead of over a minute. Only the tables on the screen are drawn.</li>
+<li><strong>Quicker automatic arrangement for schemas of more than 500 tables.</strong> It takes a few seconds instead of about ten for 2,000 tables, and the tables can end up placed a little differently than before.</li>
+<li><strong>The first view and the fit view button show where the tables start</strong> when the whole schema can&#39;t fit on the screen, instead of a zoomed-out view where nothing can be read.</li>
+</ul>
+</section>
+<section class="release" id="v0.1.1">
+  <h2><a href="#v0.1.1">0.1.1</a> <time datetime="2026-11-06">6 November 2026</time></h2>
+  <div class="files" data-release="v0.1.1">
+    <a target="_blank" rel="noopener noreferrer" class="link small" href="https://github.com/pratikdev/pgsketch/releases/tag/v0.1.1">All files on GitHub</a>
+  </div>
+  <h3>Added</h3>
+<ul>
+<li><strong>Windows installer</strong> (<code>pgsketch_0.1.1_x64_setup.exe</code>): per-user install, no admin needed. It is not code-signed yet, so SmartScreen will warn: click &quot;More info&quot;, then &quot;Run anyway&quot;. Unix-socket connections are not available on Windows.</li>
+<li><strong>MIT license</strong>: the license text and the Geist font license now ship inside both packages.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li>The program shows the pgsketch icon on Windows instead of the default Electron icon.</li>
+</ul>
+</section>
+<section class="release" id="v0.1.0">
+  <h2><a href="#v0.1.0">0.1.0</a> <time datetime="2026-10-31">31 October 2026</time></h2>
+  <div class="files" data-release="v0.1.0">
+    <a target="_blank" rel="noopener noreferrer" class="link small" href="https://github.com/pratikdev/pgsketch/releases/tag/v0.1.0">All files on GitHub</a>
+  </div>
+  <p>First release: connect to a Postgres 14+ database, edit its schema on a canvas, and get the migration SQL. pgsketch never applies anything to your database.</p>
+</section>
+    </main>
+
+    <footer>
+      <div class="foot">
+        <div class="wrap foot-inner">
+          <span
+            >MIT licence · <span data-version>v0.1.1</span> · Design inspired
+            from
+            <a
+              target="_blank"
+              rel="noopener noreferrer"
+              class="underline"
+              href="https://t3.codes"
+              >t3.codes</a
+            ></span
+          >
+          <nav class="nav">
+            <a
+              target="_blank"
+              rel="noopener noreferrer"
+              class="link"
+              href="https://github.com/pratikdev/pgsketch/releases"
+              >Releases</a
+            >
+            <a
+              target="_blank"
+              rel="noopener noreferrer"
+              class="link"
+              href="https://github.com/pratikdev/pgsketch/issues"
+              >Issues</a
+            >
+            <a
+              target="_blank"
+              rel="noopener noreferrer"
+              class="link gh"
+              href="https://github.com/pratikdev/pgsketch"
+              aria-label="GitHub"
+              ><img src="../assets/github.svg" alt="" width="22" height="22"
+            /></a>
+          </nav>
+        </div>
+      </div>
+    </footer>
+
+    <script src="../main.js"></script>
+  </body>
+</html>

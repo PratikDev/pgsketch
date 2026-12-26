@@ -25,6 +25,9 @@ pnpm dev
 | `pnpm --filter @pgsketch/desktop package`     | Builds the `.deb` and the AppImage in `apps/desktop/dist/`                                       |
 | `pnpm --filter @pgsketch/desktop package:win` | Builds the `_setup.exe` and the portable `.exe` in `apps/desktop/dist/`; run it on Windows       |
 | `bash apps/desktop/scripts/check-deb.sh`      | Installs that `.deb` on clean Ubuntu and Debian images in Docker and starts it                   |
+| `pnpm site:changelog`                         | Writes the site's `changelog/index.html` from `CHANGELOG.md`; `--check` only says if it is stale |
+
+`site/changelog/index.html` is generated, never edited. Run `pnpm site:changelog` and commit the result whenever `CHANGELOG.md` or `site/download/index.html` changes (the page is built on the download page). CI fails when you forget.
 
 ## How it is tested
 
@@ -34,4 +37,4 @@ Around it: unit tests for quoting, types, validation, the diff of every object k
 
 ## The pictures in the README
 
-The screenshots come from `PGSKETCH_SCREENSHOTS=1 pnpm --filter @pgsketch/desktop test:e2e e2e/screenshots.spec.ts`. The animations in `docs/media/` (all but `hero.gif`) come from `PGSKETCH_RECORDINGS=1 pnpm --filter @pgsketch/desktop test:e2e e2e/recordings.spec.ts`, which drives the app and needs `ffmpeg`. `hero.gif` is cut from a short film made from recordings of the same app on the same fixture; the film is not in this repository. The icon in `apps/desktop/build/icon.png` is the source for the sizes in `build/icons/`; run `apps/desktop/scripts/make-icons.sh` after changing it.
+The screenshots come from `PGSKETCH_SCREENSHOTS=1 pnpm --filter @pgsketch/desktop test:e2e e2e/screenshots.spec.ts`. The animations in `docs/media/` come from `PGSKETCH_RECORDINGS=1 pnpm --filter @pgsketch/desktop test:e2e e2e/recordings.spec.ts`, which drives the app and needs `ffmpeg`. The canvas picture at the top of the README is the site's `site/assets/canvas.png`, taken by hand. The icon in `apps/desktop/build/icon.png` is the source for the sizes in `build/icons/`; run `apps/desktop/scripts/make-icons.sh` after changing it.

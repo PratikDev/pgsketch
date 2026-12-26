@@ -1645,3 +1645,29 @@ A Database section in Settings picks how often the poller reads the fingerprint:
 At startup the renderer calls `app.newerRelease` once (`chrome/update-check.ts`, from `main.tsx`, so a remount never asks again). The main process (`services/update-check.ts`) fetches `releases/latest` and the repository from the GitHub API, each with a 10 s timeout, and compares its tag with `app.getVersion()` (`IpcDeps.appVersion`). When the release is newer, an info toast says "Update available" and offers **Download**, which opens the site's download page in the browser with the OS in the query (`?os=linux`, `?os=windows`, or `?os=unknown` on any other platform, never a guess), so the page can point at the right file. The site's address is the repository's `homepage`, read from the GitHub API alongside the release, and not written in the app. The toast stays until closed. Only plain `x.y.z` tags are compared, so a pre-release tag never prompts. Any failure, such as being offline or rate-limited, gives no toast.
 
 **Rationale:** the cheapest way to tell people a release is out. It needs no change to packaging or to release assets, and it works for every build (deb, AppImage, installer, portable), unlike `electron-updater`. The check runs in the main process because the renderer's CSP allows no outside requests. A homepage that is missing or not https gives no toast, so only an https page can be opened. The site, not the release page, because it explains each download and keeps working if the asset names change; reading its address from the repository means a new domain needs no app release.
+
+## The README opens with the site's canvas picture, not `hero.gif`
+
+**Date & time:** 2026-12-26 22:45
+
+`docs/media/hero.gif` is deleted, and the README's first picture is now `site/assets/canvas.png`, the canvas on a twelve-table store schema that the site's hero also shows. `docs/development.md` says that picture is taken by hand.
+
+**Rationale:** 0.2.0 added undo, redo and a settings button to the top bar, and `hero.gif` was cut from a film whose source is not in the repository, so it could not be made again with the new screen. One hand-taken picture shared by the site and the README is one picture to retake when the screen changes.
+
+## The download page scrolls to the download the update notice asked for
+
+**Date & time:** 2026-12-27 12:30
+
+`site/main.js` reads `?os=` on the download page. For `linux` or `windows` it adds `picked` to the card with that `data-os`, which gives it a ring in the app's focus colour (`--ring`, copied into `site/style.css`) that pulses outwards as a growing, fading `box-shadow`, or stays still for reduced motion, and scrolls it to the middle of the screen, smoothly unless the visitor asked for reduced motion. Any other value, `unknown` included, and no parameter at all leave the page as it was. Only those two values are looked up, so the query never reaches a selector.
+
+**Rationale:** the update notice already knows the person's system, which is more reliable than the browser's user agent the page guesses from. A page opened without the parameter is someone browsing, and moving it would be unexpected.
+
+## The site's `/changelog` page is generated from `CHANGELOG.md`
+
+**Date & time:** 2026-12-27 14:10
+
+`site/changelog/index.html` is written by `pnpm site:changelog`, which runs `packages/site` (`src/changelog.ts`, with `marked`). The script takes every `## x.y.z - YYYY-MM-DD` section of `CHANGELOG.md` and renders it as a section with an anchor (`#v0.2.0`), a readable date and the notes. It leaves out the introduction and `## Unreleased`, and any other `## ` heading is an error. The page is built on `site/download/index.html`: the head, header and footer are copied, and the title, description, canonical address, current nav link and `<main>` are swapped. Each swap must match exactly once, or the script fails. The output is committed and left out of Prettier; CI runs `pnpm site:changelog --check`, which fails when the committed page is not what the script would write.
+
+Each release has a placeholder (`data-release="v0.2.0"`) holding a link to its GitHub release page. `site/main.js` fills it from one call to the GitHub releases API: a button per file, named by its ending (Windows installer, Windows portable, Debian/Ubuntu, AppImage, or the file name) and in that order. Without JavaScript, or when the API fails, the GitHub link stays. Both pages' headers link to the changelog, the download page's "Release notes" link goes to it instead of GitHub, and it is in `sitemap.xml`.
+
+**Rationale:** a static page can be indexed and previewed, and needs no change to how the site is hosted, which has no build step. Committing the output with a CI check keeps it in step without a build. Building on the download page keeps one copy of the header and footer. The files can't come from the script, because the page is generated in the release commit before the GitHub release exists, and guessing file names from the version would be wrong for 0.1.0, which shipped only a `.deb`; asking GitHub in the browser always lists what was really uploaded. The tooling is a workspace package so the existing `pnpm -r` typecheck and test run it, and it stays out of the deployed `site/` folder.

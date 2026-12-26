@@ -4,3 +4,5 @@ out
 coverage
 pnpm-lock.yaml
 docs
+# made by `pnpm site:changelog`
+site/changelog/index.html
