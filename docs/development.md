@@ -25,6 +25,9 @@ pnpm dev
 | `pnpm --filter @pgsketch/desktop package`     | Builds the `.deb` and the AppImage in `apps/desktop/dist/`                                       |
 | `pnpm --filter @pgsketch/desktop package:win` | Builds the `_setup.exe` and the portable `.exe` in `apps/desktop/dist/`; run it on Windows       |
 | `bash apps/desktop/scripts/check-deb.sh`      | Installs that `.deb` on clean Ubuntu and Debian images in Docker and starts it                   |
+| `pnpm site:changelog`                         | Writes the site's `changelog/index.html` from `CHANGELOG.md`; `--check` only says if it is stale |
+
+`site/changelog/index.html` is generated, never edited. Run `pnpm site:changelog` and commit the result whenever `CHANGELOG.md` or `site/download/index.html` changes (the page is built on the download page). CI fails when you forget.
 
 ## How it is tested
 

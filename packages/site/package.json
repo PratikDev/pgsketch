@@ -1,0 +1,17 @@
+{
+  "name": "@pgsketch/site",
+  "version": "0.2.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "changelog": "node src/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "marked": "^18.4.4",
+    "vitest": "^5.0.5"
+  }
+}

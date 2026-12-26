@@ -13,6 +13,7 @@
     "db:setup": "pnpm db:up && pnpm db:load",
     "db:psql": "node apps/desktop/scripts/dev-db.ts psql",
     "db:down": "node apps/desktop/scripts/dev-db.ts down",
+    "site:changelog": "pnpm --filter @pgsketch/site changelog",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "test": "pnpm -r test",
