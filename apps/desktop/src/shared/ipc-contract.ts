@@ -104,6 +104,16 @@ export const DEFAULT_VALIDATE_SETTINGS: ValidateSettings = {
   confirmRemote: true,
 };
 
+/** How often the database is checked for changes made from outside, in seconds; 0 is never. */
+export const POLL_SECONDS = [3, 10, 30, 60, 0] as const;
+
+export const databaseSettingsSchema = z.object({
+  pollSeconds: z.literal(POLL_SECONDS),
+});
+export type DatabaseSettings = z.infer<typeof databaseSettingsSchema>;
+
+export const DEFAULT_DATABASE_SETTINGS: DatabaseSettings = { pollSeconds: 3 };
+
 /** Input schemas by channel. A channel with no input takes none (`undefined`). */
 const schemas = {
   'app.ping': z.object({ message: z.string() }),
@@ -147,6 +157,8 @@ const schemas = {
   'layout.put': z.object({ dbKey: id, positions: positionsSchema }),
   'settings.getValidate': z.void(),
   'settings.putValidate': validateSettingsSchema,
+  'settings.getDatabase': z.void(),
+  'settings.putDatabase': databaseSettingsSchema,
 };
 
 export type Draft = z.infer<typeof draftSchema>;
@@ -236,6 +248,8 @@ export interface IpcResults {
   'layout.put': void;
   'settings.getValidate': ValidateSettings;
   'settings.putValidate': void;
+  'settings.getDatabase': DatabaseSettings;
+  'settings.putDatabase': void;
 }
 
 export type IpcChannel = keyof IpcResults;

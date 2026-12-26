@@ -7,11 +7,16 @@ import {
 } from '@/components/ui/field';
 import { Switch } from '@/components/ui/switch';
 import { TimeoutField } from './TimeoutField';
-import { useValidateSettings } from './use-validate-settings';
+import { api } from '@/api';
+import { useMainSettings } from '@/hooks/use-main-settings';
 
 /** How Validate's dry run behaves. The main process keeps these, and reads them at each run. */
 export function ValidateSettings() {
-  const { settings, save } = useValidateSettings();
+  const { settings, save } = useMainSettings(
+    'Validate',
+    api.settings.getValidate,
+    api.settings.putValidate,
+  );
   if (!settings) return null;
   return (
     <FieldGroup>

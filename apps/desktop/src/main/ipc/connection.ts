@@ -9,7 +9,7 @@ import { ConnectionError } from '../services/errors';
 import { createNormalizer } from '../services/normalizer';
 import { startPoller } from '../services/poller';
 import { createValidator } from '../services/validator';
-import { validateSettings } from './settings';
+import { databaseSettings, validateSettings } from './settings';
 import { SecretsUnavailableError } from '../services/secrets';
 import {
   dbKeyFor,
@@ -72,7 +72,7 @@ export function registerConnection(ipc: IpcRegistry, deps: IpcDeps): void {
       const poller = startPoller(
         () => fingerprint(connection.query),
         () => emit('schema:changed'),
-        deps.pollMs,
+        () => databaseSettings(deps.settings).pollSeconds * 1000,
       );
       await session.replace({
         connection,

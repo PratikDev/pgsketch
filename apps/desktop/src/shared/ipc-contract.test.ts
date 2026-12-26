@@ -136,6 +136,11 @@ const examples: Record<IpcChannel, { valid: unknown[]; invalid: unknown[] }> = {
     ],
   },
   'settings.getValidate': { valid: [undefined], invalid: [{}] },
+  'settings.getDatabase': { valid: [undefined], invalid: [{}] },
+  'settings.putDatabase': {
+    valid: [{ pollSeconds: 3 }, { pollSeconds: 0 }],
+    invalid: [{ pollSeconds: 5 }, { pollSeconds: '3' }, {}],
+  },
   'settings.putValidate': {
     valid: [
       {

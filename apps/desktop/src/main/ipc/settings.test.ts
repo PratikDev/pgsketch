@@ -1,8 +1,12 @@
-import { describe, expect, test } from 'vitest';
-import { DEFAULT_VALIDATE_SETTINGS } from '../../shared/ipc-contract';
+import { describe, expect, test, vi } from 'vitest';
+import {
+  DEFAULT_DATABASE_SETTINGS,
+  DEFAULT_VALIDATE_SETTINGS,
+} from '../../shared/ipc-contract';
 import { fakeIpc } from './fake-ipc';
 import { registerSettings } from './settings';
-import { testDeps } from './test-deps';
+import { createNormalizer } from '../services/normalizer';
+import { fakePoller, fakeServerConnection, testDeps } from './test-deps';
 
 function setup() {
   const { deps } = testDeps();
@@ -45,5 +49,40 @@ describe('the Validate settings channels', () => {
     expect(await ipc.invoke('settings.getValidate')).toEqual(
       DEFAULT_VALIDATE_SETTINGS,
     );
+  });
+});
+
+describe('the Database settings channels', () => {
+  test('give what was saved, and the defaults when what is saved is not valid', async () => {
+    const { ipc, deps } = setup();
+    await ipc.invoke('settings.putDatabase', { pollSeconds: 30 });
+    expect(await ipc.invoke('settings.getDatabase')).toEqual({
+      pollSeconds: 30,
+    });
+    deps.settings.set('database', { pollSeconds: 5 });
+    expect(await ipc.invoke('settings.getDatabase')).toEqual(
+      DEFAULT_DATABASE_SETTINGS,
+    );
+  });
+
+  test('a saved interval reaches the open database at once', async () => {
+    const { ipc, deps } = setup();
+    const poller = fakePoller();
+    await deps.session.replace({
+      connection: fakeServerConnection(),
+      normalizer: createNormalizer(() => Promise.reject(new Error('unused'))),
+      validator: { validate: vi.fn() },
+      poller,
+      info: {
+        serverVersion: '16',
+        database: 'x',
+        host: 'h',
+        hostKind: 'local',
+        dbKey: 'k',
+        saved: null,
+      },
+    });
+    await ipc.invoke('settings.putDatabase', { pollSeconds: 60 });
+    expect(poller.reschedule).toHaveBeenCalledTimes(1);
   });
 });

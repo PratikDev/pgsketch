@@ -6,6 +6,7 @@ afterEach(() => vi.useRealTimers());
 
 /** A fingerprint that is whatever the test says it is, and a record of how often it was read. */
 function setup(interval = 1000) {
+  const every = { ms: interval };
   const state = { value: 'a', reads: 0, fail: false };
   const onChange = vi.fn();
   const poller = startPoller(
@@ -15,9 +16,9 @@ function setup(interval = 1000) {
       return state.value;
     },
     onChange,
-    interval,
+    () => every.ms,
   );
-  return { state, onChange, poller };
+  return { state, onChange, poller, every };
 }
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
@@ -107,7 +108,7 @@ describe('startPoller', () => {
         return 'a';
       },
       vi.fn(),
-      1000,
+      () => 1000,
     );
     await tick(20_000);
     expect(most).toBe(1);
@@ -123,5 +124,49 @@ describe('startPoller', () => {
     await tick(10_000);
     expect(state.reads).toBe(reads);
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('an interval of 0 reads nothing, until a reschedule finds another', async () => {
+    const { state, poller, every } = setup();
+    every.ms = 0;
+    await tick(1000);
+    expect(state.reads).toBe(1);
+    await tick(10_000);
+    expect(state.reads).toBe(1);
+    every.ms = 500;
+    poller.reschedule();
+    await tick(500);
+    expect(state.reads).toBe(2);
+    poller.stop();
+  });
+
+  test('a reschedule starts the wait again with the new interval', async () => {
+    const { state, poller, every } = setup(60_000);
+    await tick(30_000);
+    every.ms = 1000;
+    poller.reschedule();
+    await tick(1000);
+    expect(state.reads).toBe(1);
+    poller.stop();
+  });
+
+  test('a reschedule during a reading leaves the next one to it', async () => {
+    let finish: (fingerprint: string) => void = () => undefined;
+    let reads = 0;
+    const poller = startPoller(
+      () => {
+        reads++;
+        return new Promise<string>((resolve) => (finish = resolve));
+      },
+      vi.fn(),
+      () => 1000,
+    );
+    await tick(1000);
+    poller.reschedule();
+    finish('a');
+    await tick(1000);
+    // one reading after the first, not two
+    expect(reads).toBe(2);
+    poller.stop();
   });
 });

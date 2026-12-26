@@ -30,8 +30,6 @@ export interface IpcDeps {
   /** The way the connections for expression normalization are opened. */
   openTask: typeof openTaskConnection;
   /** The operating system user, for the local socket's default. */
-  /** How often the open database is looked at for changes from outside. */
-  pollMs: number;
   osUser: string;
   socketPath: string | null;
 }

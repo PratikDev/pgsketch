@@ -1689,6 +1689,40 @@ test('Generate SQL shows the SQL and its risks, and makes it again as the edits 
   await app.close();
 });
 
+test('with Check for changes set to Never in Settings, a change from outside shows no banner until it is turned back on', async () => {
+  test.setTimeout(120_000);
+  const extra = await startScratchServer();
+  try {
+    const { app, window } = await launchApp();
+    await connectThroughForm(window, extra, E2E_PASSWORD);
+    await expect(window.locator('[data-layout="ready"]')).toHaveCount(1);
+    await pickSetting(window, 'Check for changes', 'Never');
+    // with no edits a change is taken quietly: an edit makes it one the banner tells
+    await showTable(window, 'public.scratch');
+    await rowOf(window, 'public.scratch', 'a')
+      .getByRole('button', { name: 'a', exact: true })
+      .click();
+    await window.keyboard.type('renamed');
+    await window.keyboard.press('Tab');
+    await expect(changes(window, 1)).toBeVisible();
+
+    await extra.admin.query('ALTER TABLE public.scratch ADD COLUMN c integer');
+    const banner = window.getByText(
+      'The database schema changed outside pgsketch.',
+    );
+    // twice the usual 3 s, and nothing
+    await window.waitForTimeout(6000);
+    await expect(banner).toHaveCount(0);
+
+    // applies at once, without reconnecting
+    await pickSetting(window, 'Check for changes', 'Every 3 s');
+    await expect(banner).toBeVisible({ timeout: 10_000 });
+    await app.close();
+  } finally {
+    await extra.stop();
+  }
+});
+
 test('SQL is not made from a schema that changed under the edits: an unrelated change blocks it', async () => {
   test.setTimeout(120_000);
   const extra = await startScratchServer();

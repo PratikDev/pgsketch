@@ -17,7 +17,6 @@ import { createLogger, fileSink } from './log';
 import { resolveAppPaths } from './paths';
 import { createSession } from './session';
 import { openConnection } from './services/connection';
-import { POLL_INTERVAL_MS } from './services/poller';
 import { openTaskConnection } from './services/task-connection';
 import { createFiles } from './services/files';
 import { APP_ID } from '../shared/app-id';
@@ -123,7 +122,6 @@ if (!app.requestSingleInstanceLock()) {
       emit,
       open: openConnection,
       openTask: openTaskConnection,
-      pollMs: POLL_INTERVAL_MS,
       osUser: userInfo().username,
       // Postgres for Windows has no Unix socket, so the Connect screen does not offer one there
       socketPath: process.platform === 'win32' ? null : '/var/run/postgresql',

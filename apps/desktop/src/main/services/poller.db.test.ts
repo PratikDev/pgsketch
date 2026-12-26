@@ -42,7 +42,7 @@ const watch = async () => {
   const poller: Poller = startPoller(
     () => fingerprint(connection.query),
     onChange,
-    100,
+    () => 100,
   );
   poller.seen(await fingerprint(connection.query));
   return { onChange, poller };

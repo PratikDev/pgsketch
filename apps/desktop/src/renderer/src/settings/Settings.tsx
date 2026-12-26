@@ -1,4 +1,5 @@
 import {
+  DatabaseIcon,
   NetworkIcon,
   PaletteIcon,
   PlayCircleIcon,
@@ -19,12 +20,14 @@ import {
 import { FieldLegend, FieldSeparator, FieldSet } from '@/components/ui/field';
 import { AppearanceSettings } from './AppearanceSettings';
 import { CanvasSettings } from './CanvasSettings';
+import { DatabaseSettings } from './DatabaseSettings';
 import { ValidateSettings } from './ValidateSettings';
 
 /** The sections, one under another with a heading each; a new one is a new entry here. */
 const SECTIONS: { label: string; icon: LucideIcon; Panel: ComponentType }[] = [
   { label: 'Appearance', icon: PaletteIcon, Panel: AppearanceSettings },
   { label: 'Canvas', icon: NetworkIcon, Panel: CanvasSettings },
+  { label: 'Database', icon: DatabaseIcon, Panel: DatabaseSettings },
   { label: 'Validate', icon: PlayCircleIcon, Panel: ValidateSettings },
 ];
 
