@@ -3,7 +3,6 @@ import { ReactFlowProvider, type NodeProps } from '@xyflow/react';
 import { describe, expect, test } from 'vitest';
 import { fixtureModel } from '@/test-model';
 import {
-  COMPACT_ZOOM,
   CompactNode,
   isCompactZoom,
   type CompactNodeType,
@@ -51,12 +50,14 @@ describe('CompactNode', () => {
 });
 
 describe('the zoom at which tables turn compact', () => {
-  test('is below 70%, and not at it', () => {
-    expect(COMPACT_ZOOM).toBe(0.7);
-    expect(isCompactZoom(0.69)).toBe(true);
-    expect(isCompactZoom(0.1)).toBe(true);
-    expect(isCompactZoom(0.7)).toBe(false);
-    expect(isCompactZoom(1)).toBe(false);
-    expect(isCompactZoom(2)).toBe(false);
+  test('is below the compact zoom, and not at it', () => {
+    expect(isCompactZoom(0.69, 0.7)).toBe(true);
+    expect(isCompactZoom(0.1, 0.7)).toBe(true);
+    expect(isCompactZoom(0.7, 0.7)).toBe(false);
+    expect(isCompactZoom(2, 0.7)).toBe(false);
+  });
+
+  test('never, with a compact zoom of 0', () => {
+    expect(isCompactZoom(0.1, 0)).toBe(false);
   });
 });

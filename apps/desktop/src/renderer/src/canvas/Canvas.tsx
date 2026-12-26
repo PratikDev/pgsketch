@@ -140,7 +140,8 @@ export function Canvas() {
 function CanvasContent() {
   const { fitView, screenToFlowPosition } = useReactFlow();
   // true or false, so the canvas redraws when the tables change form, not while zooming
-  const farAway = useStore((s) => isCompactZoom(s.transform[2]));
+  const compactZoom = useSettings((s) => s.compactZoom);
+  const farAway = useStore((s) => isCompactZoom(s.transform[2], compactZoom));
   const colorMode = useSettings((s) => s.theme);
   const baseline = useSchemaStore((s) => s.baseline);
   const desired = useSchemaStore((s) => s.desired);

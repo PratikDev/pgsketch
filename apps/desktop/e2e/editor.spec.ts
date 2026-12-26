@@ -163,6 +163,35 @@ test('zooming out below 70% turns tables into compact nodes, and clicking one zo
   await app.close();
 });
 
+/** Picks an option of one of the lists in Settings, by their labels. */
+async function pickSetting(window: Page, setting: string, option: string) {
+  await window.getByRole('button', { name: 'Settings' }).click();
+  await window.getByRole('combobox', { name: setting }).click();
+  await window.getByRole('option', { name: option }).click();
+  await window.keyboard.press('Escape');
+  await expect(window.getByRole('dialog', { name: 'Settings' })).toHaveCount(0);
+}
+
+test('with compact tables set to Never in Settings, zooming out keeps tables whole until it is set back', async () => {
+  const { app, window } = await launchApp();
+  await connectThroughForm(window, server, E2E_PASSWORD);
+  await expect(window.locator('[data-layout="ready"]')).toHaveCount(1);
+  await pickSetting(window, 'Compact tables', 'Never');
+  const zoomOut = window.getByRole('button', { name: 'zoom out' });
+  while ((await zoomOf(window)) >= 0.5) {
+    await zoomOut.click();
+    await window.waitForTimeout(350);
+  }
+  await expect(window.locator('.react-flow__node-table')).toHaveCount(3);
+  await expect(window.locator('.react-flow__node-compact')).toHaveCount(0);
+
+  // applies at once, at the zoom the canvas is at
+  await pickSetting(window, 'Compact tables', 'Below 70%');
+  await expect(window.locator('.react-flow__node-compact')).toHaveCount(3);
+  await expect(window.locator('.react-flow__node-table')).toHaveCount(0);
+  await app.close();
+});
+
 test('a table that was moved is where it was left after the app is restarted', async () => {
   const first = await launchApp();
   await connectThroughForm(first.window, server, E2E_PASSWORD);

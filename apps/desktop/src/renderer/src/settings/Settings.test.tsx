@@ -9,6 +9,7 @@ import { isDark } from './theme';
 
 beforeEach(() => {
   settingsStore.getState().setTheme('system');
+  settingsStore.getState().setCompactZoom(0.7);
   installFakeApi({ 'settings.getValidate': () => DEFAULT_VALIDATE_SETTINGS });
 });
 
@@ -17,6 +18,7 @@ describe('Settings', () => {
     render(<Settings />);
     await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
     expect(screen.getByRole('group', { name: 'Appearance' })).toBeVisible();
+    expect(screen.getByRole('group', { name: 'Canvas' })).toBeVisible();
     expect(screen.getByRole('group', { name: 'Validate' })).toBeVisible();
     expect(
       await screen.findByRole('spinbutton', { name: 'Lock timeout' }),
@@ -34,6 +36,21 @@ describe('Settings', () => {
 
     expect(settingsStore.getState().theme).toBe('dark');
     expect(localStorage.getItem('pgsketch-settings')).toContain('"dark"');
+  });
+  test('picking when tables turn compact keeps it', async () => {
+    const user = userEvent.setup();
+    render(<Settings />);
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    const compact = screen.getByRole('combobox', { name: 'Compact tables' });
+    expect(compact).toHaveTextContent('Below 70%');
+
+    await user.click(compact);
+    await user.click(await screen.findByRole('option', { name: 'Never' }));
+
+    expect(settingsStore.getState().compactZoom).toBe(0);
+    expect(localStorage.getItem('pgsketch-settings')).toContain(
+      '"compactZoom":0',
+    );
   });
 });
 

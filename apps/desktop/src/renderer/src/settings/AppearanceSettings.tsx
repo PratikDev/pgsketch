@@ -1,23 +1,11 @@
-import {
-  Field,
-  FieldContent,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from '@/components/ui/field';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { FieldGroup } from '@/components/ui/field';
 import {
   settingsStore,
   THEMES,
   useSettings,
   type Theme,
 } from '@/stores/settings';
+import { SelectField } from './SelectField';
 
 const LABELS: Record<Theme, string> = {
   light: 'Light',
@@ -29,32 +17,15 @@ export function AppearanceSettings() {
   const theme = useSettings((s) => s.theme);
   return (
     <FieldGroup>
-      <Field orientation="horizontal">
-        <FieldContent>
-          <FieldLabel htmlFor="settings-theme">Theme</FieldLabel>
-          <FieldDescription>
-            System follows your operating system&apos;s light or dark setting.
-          </FieldDescription>
-        </FieldContent>
-        <Select
-          value={theme}
-          onValueChange={(value) => {
-            const picked = THEMES.find((t) => t === value);
-            if (picked) settingsStore.getState().setTheme(picked);
-          }}
-        >
-          <SelectTrigger id="settings-theme" className="w-32">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {THEMES.map((t) => (
-              <SelectItem key={t} value={t}>
-                {LABELS[t]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
+      <SelectField
+        id="settings-theme"
+        label="Theme"
+        description="System follows your operating system's light or dark setting."
+        options={THEMES}
+        labelOf={(t) => LABELS[t]}
+        value={theme}
+        onChange={(t) => settingsStore.getState().setTheme(t)}
+      />
     </FieldGroup>
   );
 }
